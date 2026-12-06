@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Veckokollen">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Veckokollen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+/* Layout: en smal kolumn som på en mobil, tre flikar i botten, barnets färg bär allt som går att trycka på. */
+:root{
+  --paper:#F2F4FA; --surface:#FFFFFF; --ink:#1B2340; --muted:#5C6685; --line:#D8DDEB;
+  --star:#F5B301; --good:#16875B; --bad:#C8372D; --info:#2F6FD6;
+  --kid:#E8502A; --kid-soft:#FDE6DE; --on-kid:#FFFFFF;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+body[data-kid="k2"]{--kid:#D6337F; --kid-soft:#FDE3EF;}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#11162A; --surface:#1A2138; --ink:#EEF1FA; --muted:#A3ACC8; --line:#2E3757;
+    --star:#FFCB3D; --good:#4CC790; --bad:#FF7A6E; --info:#7FAEFF;
+    --kid:#FF7A52; --kid-soft:#3A241E; --on-kid:#1A0F0A;
+  }
+  :root:not([data-theme="light"]) body[data-kid="k2"]{--kid:#FF7EB6; --kid-soft:#3D1B2B; --on-kid:#2A0A18;}
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#11162A; --surface:#1A2138; --ink:#EEF1FA; --muted:#A3ACC8; --line:#2E3757;
+  --star:#FFCB3D; --good:#4CC790; --bad:#FF7A6E; --info:#7FAEFF;
+  --kid:#FF7A52; --kid-soft:#3A241E; --on-kid:#1A0F0A;
+}
+:root[data-theme="dark"] body[data-kid="k2"]{--kid:#FF7EB6; --kid-soft:#3D1B2B; --on-kid:#2A0A18;}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:30px;font-weight:800}
+h2{font-size:21px;font-weight:800}
+h3{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-family:var(--body)}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--kid);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 104px;display:flex;flex-direction:column;gap:20px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.date{color:var(--muted);margin-top:4px}
+.who{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+.who button{padding:8px 16px;border-radius:999px;font-weight:700;min-height:40px}
+.who button[aria-pressed="true"]{background:var(--kid);color:var(--on-kid)}
+.score{display:flex;gap:10px}
+.score div{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.score b{font-family:var(--display);font-size:26px;font-variant-numeric:tabular-nums;display:block;line-height:1}
+.score span{color:var(--muted);font-size:14px}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--kid);border-radius:999px;transition:width .3s}
+.sec{display:flex;flex-direction:column;gap:10px}
+.list{display:flex;flex-direction:column;gap:8px}
+.task{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;text-align:left;min-height:60px}
+.box{flex:none;width:30px;height:30px;border-radius:9px;border:2.5px solid var(--kid);display:grid;place-items:center;color:var(--on-kid);font-weight:700}
+.task[aria-pressed="true"] .box{background:var(--kid)}
+.task[aria-pressed="true"] .t{text-decoration:line-through;color:var(--muted)}
+.task .t{font-weight:700}
+.task .s{color:var(--muted);font-size:14px}
+.grow{flex:1;min-width:0}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;border:1px solid var(--line);color:var(--muted);max-width:100%;overflow-wrap:anywhere}
+.chip.late{color:var(--bad);border-color:var(--bad)}
+.link{color:var(--kid);font-weight:700;text-decoration:underline;padding:8px 4px;flex:none}
+.done{background:var(--kid);color:var(--on-kid);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.done h2{font-size:26px}
+.gate{border:2px solid var(--bad);border-radius:18px;padding:16px 20px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.gate ul{margin:0;padding-left:20px;font-weight:700}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:400px){.levels{grid-template-columns:1fr}}
+.lvl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;text-align:left;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-height:64px}
+.lvl .n{grid-row:span 2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--kid-soft);font-family:var(--display);font-weight:800}
+.lvl .t{font-weight:700;line-height:1.2}
+.lvl .sr{color:var(--star);letter-spacing:2px;font-size:18px;line-height:1}
+.lvl.won{border-color:var(--kid)} .lvl.won .n{background:var(--kid);color:var(--on-kid)}
+.lvl.boss{grid-column:1/-1} .lvl:disabled{opacity:.55;cursor:default}
+.bigstar{font-size:52px;letter-spacing:6px;line-height:1;color:var(--star)}
+.deck.arcade{background:linear-gradient(160deg,#1B1F4B,#3A1C71 70%,#5A1E6E);border:0;color:#fff}
+.deck.arcade h2{color:#fff;font-size:28px;letter-spacing:.02em}
+.deck.arcade .sub{color:#D9D4F5}
+.bar.rainbow{background:rgba(255,255,255,.18);height:12px}
+.bar.rainbow i{background:linear-gradient(90deg,#FF5D5D,#FFB02E,#FFE14D,#4CD97B,#39B8FF,#B07CFF)}
+.arcade .lvl{border:0;color:#14183A;box-shadow:0 4px 0 rgba(0,0,0,.28)}
+.arcade .lvl:nth-child(6n+1){background:#FF7A7A}.arcade .lvl:nth-child(6n+2){background:#FFB84D}.arcade .lvl:nth-child(6n+3){background:#FFE14D}
+.arcade .lvl:nth-child(6n+4){background:#5FE08A}.arcade .lvl:nth-child(6n+5){background:#5CC6FF}.arcade .lvl:nth-child(6n+6){background:#C39BFF}
+.arcade .lvl .n{background:#14183A;color:#fff}
+.arcade .lvl .sr{color:#14183A}
+.arcade .lvl.won{outline:3px solid #fff}
+.arcade .lvl.boss{background:linear-gradient(90deg,#FFD23F,#FF8A3D);min-height:72px}
+.arcade .lvl:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.btn.mis{background:#39B8FF;color:#0B1B33}
+.btn.gold{background:linear-gradient(90deg,#FFD23F,#FFB02E);color:#3A2400;box-shadow:0 3px 0 #B07A00}
+.opts.arc .btn{color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25);min-height:60px}
+.opts.arc .btn:nth-child(1){background:#7C4DFF}.opts.arc .btn:nth-child(2){background:#1E88E5}
+.opts.arc .btn:nth-child(3){background:#F59E0B;color:#2A1A00}.opts.arc .btn:nth-child(4){background:#16A34A}
+.opts .btn.bad,.opts.arc .btn.bad{background:var(--bad);color:#fff;text-decoration:line-through;opacity:.8;box-shadow:none}
+.combo{font-weight:700;color:var(--kid)}
+.done.win{text-align:center;background:linear-gradient(160deg,#1B1F4B,#5A1E6E);color:#fff}
+.bigstar{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.bigstar{animation:none}}
+.bonus{width:100%;display:block;border-radius:16px;background:#101533;touch-action:none}
+.diploma{background:#FFFDF5;color:#2A2140;border:4px double #B8860B;border-radius:6px;padding:28px 18px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 0 0 8px #FFFDF5,0 0 0 10px #B8860B;margin:10px}
+.diploma .dk{font-family:var(--display);font-size:40px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#B8860B;line-height:1}
+.diploma .dn{font-family:var(--display);font-size:34px;font-weight:800;border-bottom:2px solid #B8860B;padding:0 24px 4px}
+.diploma .dc{font-family:var(--display);font-size:24px;font-weight:800}
+.diploma .dg{font-weight:700;font-size:19px;color:#0F6B47}
+.diploma .seal{width:112px;margin-top:6px}
+.diploma .dd{font-size:14px;color:#6B6480}
+.party{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.deck.gotd{background:linear-gradient(160deg,#0E4C5A,#136F63);border:0;color:#fff}
+.deck.gotd h2{color:#fff;font-size:26px}
+.deck.gotd .sub{color:#D4F1EC}
+.deck.gotd .bar{background:rgba(255,255,255,.2)} .deck.gotd .bar i{background:#FFD23F}
+.clue{background:#FFF6D6;color:#2A2140;border-radius:14px;padding:12px 14px;font-size:18px;line-height:1.4}
+.clue b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8A6A00;margin-bottom:4px}
+.prize{background:#FFD23F;color:#3A2400;font-weight:700;border-radius:12px;padding:10px 14px}
+.cred{font-size:13px;color:#BFE6DF;border-top:1px solid rgba(255,255,255,.25);padding-top:8px}
+.about{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 14px}
+.about summary{font-weight:700;cursor:pointer}
+.about p{margin:10px 0 0}
+.about ol{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.reveal{font-size:34px!important}
+.gfacts{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:18px}
+.code{width:100%;min-height:150px;font:16px/1.4 ui-monospace,Menlo,monospace;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);word-break:break-all}
+.timer{background:var(--surface);border:2px solid var(--kid);border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.timer b{font-family:var(--display);font-size:34px;font-variant-numeric:tabular-nums;line-height:1}
+.timer span{color:var(--muted);flex:1;min-width:160px}
+.timer .bar{flex-basis:100%;margin:0}
+.empty{color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:14px}
+.ev{display:flex;gap:10px;align-items:baseline;border-left:5px solid var(--muted);background:var(--surface);border-radius:0 10px 10px 0;padding:8px 12px}
+.ev.prov{border-color:var(--bad)} .ev.traning{border-color:var(--info)} .ev.skola{border-color:var(--good)} .ev.laxa{border-color:var(--kid)} .ev.lunch{border-color:var(--star)}
+.ev .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);flex:none;width:62px}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.weeknav button{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:48px;min-height:44px;padding:0 14px;font-weight:700}
+.day{display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.day .d b{font-family:var(--display);font-size:22px;display:block;line-height:1;font-variant-numeric:tabular-nums}
+.day .d span{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.day.today .d b{color:var(--kid)}
+.day .none{color:var(--muted);align-self:center}
+.nowcard{border:3px solid var(--kid);background:var(--kid-soft);border-radius:18px;padding:14px;margin:10px 0 16px;box-shadow:0 0 0 5px color-mix(in srgb,var(--kid) 22%,transparent),0 8px 24px color-mix(in srgb,var(--kid) 28%,transparent)}
+.nowcard h3{font-family:var(--display);font-size:24px;margin:2px 0 8px}
+.nowtag{display:inline-block;background:var(--kid);color:var(--on-kid);font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 12px;margin:0}
+.nowsub{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px}
+.nowcard .list.hot .ev{outline:3px solid var(--kid);outline-offset:-1px;border-radius:10px;font-weight:700;font-size:1.05em}
+.nowcard .list + .list{margin-top:8px}
+.les{display:grid;gap:4px}
+.les div{display:flex;gap:10px;background:var(--surface);border-radius:10px;padding:7px 12px}
+.les span{color:var(--muted);font-variant-numeric:tabular-nums;flex:none;width:118px}
+.day.next .d span{color:var(--kid);font-weight:700;letter-spacing:0;text-transform:none}
+.date.wk{margin:14px 0 2px}
+.deck{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--kid);color:var(--on-kid);border-radius:12px;padding:12px 16px;font-weight:700;min-height:48px}
+.btn.ghost{background:var(--kid-soft);color:var(--ink)}
+.btn.plain{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.card{background:var(--surface);border:2px solid var(--kid);border-radius:20px;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;width:100%}
+.card .q{font-family:var(--display);font-size:34px;font-weight:800;overflow-wrap:anywhere}
+.card .q.long{font-family:var(--body);font-size:21px;font-weight:700;line-height:1.35}
+.card .a{font-size:24px;color:var(--kid);font-weight:700;overflow-wrap:anywhere}
+.card small{color:var(--muted)}
+.ans{width:100%;font:inherit;font-size:22px;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:400px){.opts{grid-template-columns:1fr}}
+.fb{font-weight:700;padding:12px 14px;border-radius:12px;border:2px solid var(--good);color:var(--good)}
+.why{background:var(--kid-soft);border-radius:12px;padding:12px 14px}
+.fact{border-left:5px solid var(--star);background:var(--surface);border-radius:0 12px 12px 0;padding:10px 14px}
+.fact summary{font-weight:700;cursor:pointer;padding:4px 0}
+.fb.no{border-color:var(--bad);color:var(--bad)}
+.kudos{display:flex;gap:14px;align-items:flex-start;border:3px solid var(--star);border-radius:18px;padding:14px;margin:10px 0 14px;background:var(--surface);box-shadow:0 0 0 5px color-mix(in srgb,var(--star) 25%,transparent)}
+.kudos h2{margin:0 0 4px}
+.kudos p{margin:0 0 8px}
+.kudos .kby{color:var(--muted);font-style:italic}
+.kmedal{font-size:44px;line-height:1;animation:kpop .8s ease-out}
+@keyframes kpop{0%{transform:scale(.3) rotate(-20deg)}70%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.kmedal{animation:none}}
+.clockcard{flex-direction:column;gap:6px;padding:12px}
+.opts.clk{grid-template-columns:1fr 1fr}
+.opts.clk .btn{padding:8px;min-height:0;display:flex;align-items:center;justify-content:center;gap:4px}
+.opts.clk .clock{width:min(130px,34vw)}
+.opts.clk .btn.bad .clock{opacity:.55}
+.clock{width:min(240px,62vw);height:auto;display:block}
+.clock .cf{fill:var(--surface);stroke:var(--ink);stroke-width:4}
+.clock .tk{stroke:var(--muted);stroke-width:1.5}
+.clock .tk5{stroke:var(--ink);stroke-width:3}
+.clock .cn{font:700 20px/1 var(--display,system-ui);fill:var(--ink);text-anchor:middle;stroke:var(--surface);stroke-width:5px;paint-order:stroke;stroke-linejoin:round}
+.clock .hh{stroke:var(--ink);stroke-width:9;stroke-linecap:round}
+.clock .mh{stroke:var(--kid);stroke-width:5;stroke-linecap:round}
+.clock .cc{fill:var(--ink)}
+.jul{position:relative;margin:8px 0 14px;border-radius:16px;overflow:hidden;box-shadow:0 6px 18px rgba(30,20,60,.25);background:#1b2550}
+.jul .julsvg{display:block;width:100%;height:auto}
+.jul .jultxt{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:12px 16px 0;color:#fff}
+.jul .jultxt b{font-family:var(--display);font-size:clamp(19px,5vw,26px);line-height:1.1}
+.jul .jultxt span{font-size:15px;opacity:.9;line-height:1.3}
+.jul .fl{transform-box:fill-box;transform-origin:50% 100%;animation:fl 1.6s ease-in-out infinite alternate}
+.jul .sn{animation:sn 6s linear infinite}
+.jul .sn1{animation-duration:8s;animation-delay:-3s}
+.jul .sn2{animation-duration:10s;animation-delay:-6s}
+@keyframes fl{from{transform:scale(1,1)}to{transform:scale(.88,1.12)}}
+@keyframes sn{from{transform:translateY(-6px)}to{transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.jul .fl,.jul .sn{animation:none}}
+.guide{border:2px solid var(--kid);border-radius:14px;padding:8px 14px;background:var(--surface)}
+.guide summary{font-weight:800;cursor:pointer;padding:6px 0;color:var(--kid)}
+.guide ol,.guide ul{margin:6px 0 8px;padding-left:22px}
+.guide li{margin:4px 0}
+.guide .gh{font-weight:700;margin:10px 0 4px}
+.guide .chips{display:flex;flex-wrap:wrap;gap:6px}
+.guide .chips span{background:var(--kid-soft);border-radius:10px;padding:4px 10px}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-variant-numeric:tabular-nums}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px))}
+nav div{max-width:640px;margin:0 auto;display:flex;gap:8px}
+nav button{flex:1;min-height:52px;border-radius:12px;font-weight:700}
+nav button[aria-current="page"]{background:var(--kid-soft);box-shadow:inset 0 -4px 0 var(--kid)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Små telefoner, till exempel iPhone SE (320 och 375 punkter breda) */
+@media (max-width:430px){
+  body{font-size:16px}
+  .wrap{padding:14px 12px 92px;gap:16px}
+  h1{font-size:25px} h2{font-size:19px}
+  .top.hdr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+  .top.hdr > div:first-child{display:contents}
+  .top.hdr h1{grid-column:1;grid-row:1}
+  .top.hdr .who{grid-column:2;grid-row:1}
+  .top.hdr .date{grid-column:1/-1;grid-row:2;margin:0;font-size:15px}
+  .who button{padding:6px 12px;min-height:40px}
+  .score{flex-wrap:wrap;gap:8px}
+  .score div{padding:10px 12px}
+  .score div:first-child{flex-basis:100%}
+  .score b{font-size:23px}
+  .task{padding:10px 12px;gap:10px}
+  .gate,.done,.deck{padding:14px}
+  .ev{gap:8px;padding:8px 10px}
+  .ev .k{width:48px;font-size:11px;letter-spacing:.03em}
+  .weeknav h2{font-size:18px;text-align:center}
+  .day{grid-template-columns:46px 1fr;gap:8px}
+  .nowcard{padding:12px;margin:8px 0 12px}
+  .nowcard h3{font-size:20px}
+  .les div{padding:7px 10px}
+  .les span{width:7.4em;font-size:15px;white-space:nowrap}
+  .card{min-height:120px;padding:16px}
+  .card .q{font-size:30px}
+  .card .q.long{font-size:19px}
+  .ans{font-size:20px;padding:12px}
+  .timer{padding:10px 12px}
+  .timer b{font-size:28px}
+  .timer span{min-width:0}
+  .kudos{padding:12px;gap:10px}
+  .kmedal{font-size:36px}
+  .diploma{padding:22px 12px;margin:10px 6px}
+  .diploma .dk{font-size:30px}
+  .diploma .dn{font-size:28px;padding:0 10px 4px}
+  .diploma .dc{font-size:21px}
+  nav{padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+  nav div{gap:4px}
+  nav button{min-height:46px;font-size:15px}
+  body:has(input:focus, textarea:focus) nav{display:none}
+}
+/* Startsida för version 2.0: visas före inloggning, samma innehåll som den gamla länken. */
+#hx-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.hx{position:relative;z-index:1;display:flex;flex-direction:column;gap:18px}
+.hx-hero{position:relative;text-align:center;padding:30px 18px 26px;border-radius:28px;overflow:hidden;color:#fff;
+  background:linear-gradient(135deg,#E8502A 0%,#F0743F 38%,#D6337F 100%);box-shadow:0 10px 30px rgba(60,20,30,.14)}
+.hx-hero:before{content:"";position:absolute;inset:0;pointer-events:none;background:
+  radial-gradient(circle at 12% 18%,rgba(255,255,255,.35) 0 3px,transparent 4px),
+  radial-gradient(circle at 82% 26%,rgba(255,255,255,.35) 0 4px,transparent 5px),
+  radial-gradient(circle at 70% 80%,rgba(255,255,255,.3) 0 3px,transparent 4px),
+  radial-gradient(circle at 25% 75%,rgba(255,255,255,.3) 0 5px,transparent 6px)}
+.hx-badge{display:inline-block;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px;
+  background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);padding:6px 14px;border-radius:999px}
+.hx-big{font-family:var(--display);font-size:clamp(84px,30vw,150px);line-height:.95;font-weight:800;margin:12px auto 4px;
+  letter-spacing:-.04em;text-shadow:0 6px 0 rgba(0,0,0,.12);display:block;width:max-content;animation:hxpop 2.4s ease-in-out infinite}
+.hx-party{font-size:34px;letter-spacing:6px;margin:4px 0 8px}
+.hx-party span{display:inline-block;animation:hxbob 2s ease-in-out infinite}
+.hx-party span:nth-child(2){animation-delay:.3s}.hx-party span:nth-child(3){animation-delay:.6s}
+.hx-party span:nth-child(4){animation-delay:.9s}.hx-party span:nth-child(5){animation-delay:1.2s}
+.hx-hero h1{font-size:clamp(26px,7.2vw,36px);line-height:1.15;margin:4px 0 10px;color:#fff}
+.hx-hero p{max-width:30em;margin:0 auto;opacity:.96}
+.hx-cta{display:block;width:100%;max-width:420px;margin:20px auto 0;background:#fff;color:#D6337F;font-weight:800;font-size:19px;
+  padding:16px 18px;border-radius:18px;min-height:56px;box-shadow:0 8px 0 rgba(0,0,0,.14);transition:transform .12s}
+.hx-cta:active{transform:translateY(3px);box-shadow:0 5px 0 rgba(0,0,0,.14)}
+.hx-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px 18px;box-shadow:0 10px 30px rgba(27,35,64,.08)}
+.hx-card h2{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:22px}
+.hx-ic{font-size:26px}
+.hx-lead{color:var(--muted);margin:-6px 0 14px}
+ol.hx-steps{list-style:none;margin:0;padding:0;counter-reset:hs}
+ol.hx-steps li{counter-increment:hs;position:relative;padding:4px 0 16px 54px;min-height:46px}
+ol.hx-steps li:last-child{padding-bottom:2px}
+ol.hx-steps li:before{content:counter(hs);position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;
+  background:#E8502A;color:#fff;font-weight:700;display:grid;place-items:center;font-size:19px}
+ol.hx-steps li:nth-child(even):before{background:#D6337F}
+ol.hx-steps b{display:block;font-size:18px}
+ol.hx-steps span{color:var(--muted);font-size:16px}
+.hx-share{display:inline-grid!important;place-items:center;width:24px;height:24px;vertical-align:-5px;border:1.6px solid currentColor;
+  border-radius:6px;font-size:13px!important;line-height:1;margin:0 2px}
+.hx-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:360px){.hx-grid{grid-template-columns:1fr}}
+.hx-new{background:rgba(232,80,42,.12);border-radius:18px;padding:14px 13px}
+.hx-new:nth-child(4n+2),.hx-new:nth-child(4n+3){background:rgba(214,51,127,.12)}
+.hx-new .e{font-size:30px;line-height:1}
+.hx-new b{display:block;margin:8px 0 3px;font-size:17px;line-height:1.25}
+.hx-new span{font-size:15px;color:var(--muted);line-height:1.4}
+.hx-flow{display:flex;flex-direction:column;gap:10px}
+.hx-flow div{display:flex;gap:12px;align-items:flex-start;padding:12px 13px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
+.hx-flow .e{font-size:26px;line-height:1.1;flex:0 0 30px;text-align:center}
+.hx-flow b{display:block}
+.hx-flow .d{color:var(--muted);font-size:15px}
+.hx-flow i{font-style:normal;align-self:center;text-align:center;color:var(--muted);font-size:20px;margin:-4px 0}
+ul.hx-know{margin:0;padding:0;list-style:none}
+ul.hx-know li{padding:10px 0 10px 36px;position:relative;border-top:1px solid var(--line)}
+ul.hx-know li:first-child{border-top:0;padding-top:2px}
+ul.hx-know li:before{content:attr(data-e);position:absolute;left:0;top:8px;font-size:22px}
+ul.hx-know li:first-child:before{top:0}
+.hx-again{display:block;width:100%;margin-top:18px;background:linear-gradient(135deg,#E8502A,#D6337F);color:#fff;font-weight:800;font-size:18px;
+  line-height:1.2;padding:16px;border-radius:18px;min-height:56px;box-shadow:0 7px 0 rgba(0,0,0,.12)}
+.hx-again:active{transform:translateY(3px);box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.hx-b{position:fixed;bottom:-140px;z-index:0;pointer-events:none;width:46px;height:58px;border-radius:50% 50% 48% 48%;opacity:.85;animation:hxrise linear infinite}
+.hx-b:after{content:"";position:absolute;left:50%;top:100%;width:1px;height:70px;background:rgba(120,100,120,.45)}
+.hx-b:before{content:"";position:absolute;left:calc(50% - 5px);top:calc(100% - 2px);border:5px solid transparent;border-bottom-color:currentColor}
+@keyframes hxrise{0%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-60vh) rotate(4deg)}100%{transform:translateY(-130vh) rotate(-3deg)}}
+@keyframes hxpop{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.08) rotate(3deg)}}
+@keyframes hxbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion: reduce){.hx-big,.hx-party span{animation:none}.hx-b{display:none}}
+</style>
+</head>
+<body data-kid="k1">
+<div class="wrap" id="app"></div>
+<nav aria-label="Flikar"><div id="tabs"></div></nav>
+
+<script>
+/* =====================================================================
+   INNEHÅLL. Allt som ändras löpande ligger här. Veckodagar: 0 = måndag.
+   ex:true markerar exempel som ska bytas mot riktigt innehåll.
+   ===================================================================== */
+const LOCK = null;
+let DATA = null, PARENT = null, lockErr = false;
+/* Enkelt kodlås: innehållet ligger krypterat i sidan och låses upp med koden. */
+const SHA = (() => {
+  const K = [], H = []; let n = 2, c = 0;
+  const frac = x => ((x - Math.floor(x)) * 4294967296) | 0;
+  while (c < 64) { let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { p = false; break; }
+    if (p) { if (c < 8) H[c] = frac(Math.sqrt(n)); K[c++] = frac(Math.cbrt(n)); } n++; }
+  const rr = (x, s) => (x >>> s) | (x << (32 - s));
+  return m => {
+    const l = m.length, len = ((l + 72) >> 6) << 6, b = new Uint8Array(len); b.set(m); b[l] = 0x80;
+    const dv = new DataView(b.buffer); dv.setUint32(len - 4, (l * 8) >>> 0); dv.setUint32(len - 8, Math.floor(l / 536870912));
+    const h = H.slice(), w = new Int32Array(64);
+    for (let o = 0; o < len; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getInt32(o + i * 4);
+      for (let i = 16; i < 64; i++) { const a = w[i-15], q = w[i-2]; w[i] = (w[i-16] + (rr(a,7) ^ rr(a,18) ^ (a >>> 3)) + w[i-7] + (rr(q,17) ^ rr(q,19) ^ (q >>> 10))) | 0; }
+      let a = h[0], bb = h[1], cc = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+      for (let i = 0; i < 64; i++) {
+        const t1 = (hh + (rr(e,6) ^ rr(e,11) ^ rr(e,25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+        const t2 = ((rr(a,2) ^ rr(a,13) ^ rr(a,22)) + ((a & bb) ^ (a & cc) ^ (bb & cc))) | 0;
+        hh = g; g = f; f = e; e = (d + t1) | 0; d = cc; cc = bb; bb = a; a = (t1 + t2) | 0;
+      }
+      h[0] = (h[0]+a)|0; h[1] = (h[1]+bb)|0; h[2] = (h[2]+cc)|0; h[3] = (h[3]+d)|0; h[4] = (h[4]+e)|0; h[5] = (h[5]+f)|0; h[6] = (h[6]+g)|0; h[7] = (h[7]+hh)|0;
+    }
+    const out = new Uint8Array(32), ov = new DataView(out.buffer); h.forEach((x, i) => ov.setInt32(i * 4, x)); return out;
+  };
+})();
+const U8 = s => new TextEncoder().encode(s);
+const cat = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+const hex = a => Array.from(a, x => x.toString(16).padStart(2, "0")).join("");
+function lockKey(code, salt){ const s = U8(salt); let k = SHA(U8(salt + ":" + code)); for (let i = 0; i < 4000; i++) k = SHA(cat(k, s)); return k; }
+function lockXor(key, data){
+  const out = new Uint8Array(data.length), ctr = new Uint8Array(4), dv = new DataView(ctr.buffer);
+  for (let i = 0, b = 0; i < data.length; i += 32, b++) { dv.setUint32(0, b); const ks = SHA(cat(key, ctr)); for (let j = 0; j < 32 && i + j < data.length; j++) out[i + j] = data[i + j] ^ ks[j]; }
+  return out;
+}
+/* Varje bygge får en egen slumpad nonce, så att samma nyckelström aldrig används två gånger. */
+const lockMsgKey = (key, n) => SHA(cat(key, U8("n:" + n)));
+const lockTag = (key, ct) => hex(SHA(cat(cat(key, U8("tag")), ct))).slice(0, 24);
+function unlock(blob, code){
+  try {
+    const bin = atob(blob.c), ct = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) ct[i] = bin.charCodeAt(i);
+    let key = lockKey(code, LOCK.salt); if (blob.n) key = lockMsgKey(key, blob.n); if (lockTag(key, ct) !== blob.t) return null;
+    return JSON.parse(new TextDecoder().decode(lockXor(key, ct)));
+  } catch (e) { return null; }
+}
+
+const CLOUD = {"url":"https://uitbmrtqaethhissaycz.supabase.co","anon":"sb_publishable_PFTScjPXH3e2cqXR3bswuQ_bqgrmJ5d","domain":"veckokollen.invalid"};
+
+/* ============================ Motor ============================ */
+const DAYS = ["Mån","Tis","Ons","Tors","Fre","Lör","Sön"];
+const LONG = ["måndag","tisdag","onsdag","torsdag","fredag","lördag","söndag"];
+const MON = ["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"];
+const KEY = "veckokollen-v1", CODEKEY = "veckokollen-kod";
+const app = document.getElementById("app"), tabsEl = document.getElementById("tabs");
+
+let st = { kid: "k1", done: {}, points: {}, days: {} }, hadSaved = false;
+const fill = () => { st.par = st.par || {}; st.read = st.read || {}; st.study = st.study || {}; st.game = st.game || {}; st.gotd = st.gotd || {}; };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.kid) { st = Object.assign(st, s); hadSaved = true; } } catch (e) {}
+fill();
+const canStore = (() => { try { localStorage.setItem("veckokollen-test", "1"); const ok = localStorage.getItem("veckokollen-test") === "1"; localStorage.removeItem("veckokollen-test"); return ok; } catch (e) { return false; } })();
+function saveLocal(){ st.ts = Date.now(); if (!st.born) st.born = st.ts; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+function save(){ saveLocal(); if (CLOUD) cloudSoon(); }
+/* En flik som legat öppen i bakgrunden har gamla framsteg i minnet. Läs in det som sparats senare innan något skrivs över. */
+function reloadState(){
+  try { const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.kid && (s.ts || 0) > (st.ts || 0)) { st = Object.assign({ kid: "k1", done: {}, points: {}, days: {} }, s); fill(); if (isKidUser() && auth.kid) st.kid = auth.kid; S = null; return true; } } catch (e) {}
+  return false; }
+
+let tab = "idag", weekOffset = 0, S = null;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const wd = d => (d.getDay() + 6) % 7;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const parse = s => { const p = s.split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); };
+const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const nice = d => LONG[wd(d)] + " " + d.getDate() + " " + MON[d.getMonth()];
+const exChip = x => x.ex ? ' <span class="chip">Exempel</span>' : "";
+const shuffle = a => { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+
+function doneMap(){ return st.done[st.kid] || (st.done[st.kid] = {}); }
+function pts(n){ st.points[st.kid] = Math.max(0, (st.points[st.kid] || 0) + n); }
+
+const weekNo = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
+const isOff = (date, kid) => { const d = typeof date === "string" ? date : iso(date), k = kid || st.kid; return DATA.events.some(e => e.off && e.from && d >= e.from && d <= e.to && (!e.who || e.who === "alla" || e.who === k)); };
+const lessons = (kid, date) => { if (isOff(date, kid)) return []; const dl = (((DATA.dayLessons || {})[kid] || {})[iso(date)]); if (dl) return dl; const base = ((DATA.schedule || {})[kid] || {})[wd(date)] || [], ex = (((DATA.extraLessons || {})[kid] || {})[iso(date)]) || [];
+  return ex.length ? ex.concat(base).sort((a, b) => parseFloat(a[0]) - parseFloat(b[0])) : base; };
+const lunch = (kid, date) => ((DATA.lunch || {})[kid] || {})[iso(date)];
+const lunchTxt = l => l.join(". Vegetariskt: ");
+const home = d => weekNo(d) % 2 ? "mamma" : "pappa";
+const homeWeek = d => home(d) === "pappa" ? "Pappavecka" : "Mammavecka";
+const dayNo = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+function todaysItems(){
+  const t = today(), d = iso(t), w = wd(t), m = doneMap(), mine = x => x.who === st.kid || x.who === "alla";
+  const hw = DATA.homework.filter(h => h.who === st.kid && !h.plan).map(h => {
+    const due = h.weekday != null ? iso(addDays(t, (h.weekday - w + 7) % 7)) : h.due;
+    return { key: "h:" + h.id + (h.weekday != null ? ":" + due : ""), h, due };
+  }).filter(x => !(x.h.weekday != null && isOff(x.due))).filter(x => (!m[x.key] || m[x.key] === d) && (x.h.weekday != null || (x.due >= d && (parse(x.due) - t) / 864e5 <= 10)));
+  DATA.homework.filter(h => h.who === st.kid && h.plan && d < h.due).forEach(h => {
+    for (let k = 0; k < h.plan.n; k++) { const pd = passDate(h, k), key = "s:" + h.id + ":" + k;
+      if (pd === d && (!m[key] || m[key] === d)) hw.push({ key, h, due: h.due, pass: k, pd, label: h.subject + ": " + (h.short ? h.short + ", pass " : "pluggpass ") + (k + 1) + " av " + h.plan.n }); }
+  });
+  let ch = [];
+  {
+    const turn = (dayNo(t) + (st.kid === "k2" ? 1 : 0)) % 2;
+    ch = DATA.rotation[turn].map(c => ({ key: "c:" + d + ":" + c.id, c }));
+  }
+  const rut = when => DATA.routines.filter(r => mine(r) && r.when === when && (!r.days || r.days.includes(w)) && (!r.date || r.date === d) && (!r.school || lessons(st.kid, addDays(t, 1)).length)).map(r => ({ key: "r:" + d + ":" + r.id, r: r.alt && r.alt[d] && (!r.altWho || r.altWho === st.kid) ? Object.assign({}, r, { title: r.alt[d] }) : r }));
+  const morgon = rut("morgon"), kvall = rut("kvall");
+  if (lessons(st.kid, addDays(t, 1)).some(l => l[2] === "Idrott")) kvall.unshift({ key: "r:" + d + ":idrott", r: { title: "Packa idrottskläderna till i morgon" } });
+  const g = [];
+  if (DATA.gotd && DATA.gotd.length) {
+    const gk = "g:" + d, gd = gotdToday();
+    if (gd && !m[gk]) m[gk] = d;
+    if (gd || (gotdWeek() < GOAL && gotdNext() >= 0)) g.push({ key: gk, gotd: true });
+  }
+  const td = (DATA.todos || []).filter(x => mine(x) && x.date <= d).map(x => ({ key: "t:" + x.id, t: x })).filter(x => !m[x.key] || m[x.key] === d);
+  return { morgon, hw, ch, td, kvall, g, all: morgon.concat(hw, ch, td, g, kvall) };
+}
+function readMap(){ return st.read[st.kid] || (st.read[st.kid] = {}); }
+const READ_MS = 20 * 60000;
+let rtick = null;
+function readRun(){ st.rt = st.rt || {}; const r = st.rt[st.kid]; if (r && r.date !== iso(today())) { delete st.rt[st.kid]; return null; } return r || null; }
+function readLeft(){ const r = readRun(); return r ? Math.max(0, r.start + READ_MS - Date.now()) : null; }
+function mmss(ms){ const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+/* Julstämning: adventsljusstake, julgran med kulörta kulor och saffransbullar, från första advent till 13 januari. */
+function julInfo(t){
+  const y = t.getMonth() === 0 ? t.getFullYear() - 1 : t.getFullYear(), d24 = new Date(y, 11, 24), adv4 = addDays(d24, -d24.getDay()), adv1 = addDays(adv4, -21);
+  const end = new Date(y + 1, 0, 13), di = iso(t);
+  if (di < iso(adv1) || di > iso(end)) return null;
+  let lit = 0; for (let k = 0; k < 4; k++) if (iso(addDays(adv1, 7 * k)) <= di) lit = k + 1;
+  const left = Math.round((d24 - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5), ord = ["Första", "Andra", "Tredje", "Fjärde"];
+  const sp = (DATA.julDagar || {})[di.slice(5)];
+  const advDay = t.getDay() === 0 && lit && iso(addDays(adv1, 7 * (lit - 1))) === di;
+  const kvar = left > 0 ? left + (left === 1 ? " dag" : " dagar") + " kvar till julafton" : "";
+  const ljus = ["", "Ett ljus", "Två ljus", "Tre ljus", "Fyra ljus"][lit] + " i adventsljusstaken";
+  let title, sub;
+  if (sp) { title = sp[0] + (advDay ? " och " + ord[lit - 1].toLowerCase() + " advent" : ""); sub = sp[1] + (kvar ? " " + kvar[0].toUpperCase() + kvar.slice(1) + "." : ""); }
+  else if (advDay) { title = ord[lit - 1] + " advent"; sub = kvar ? kvar[0].toUpperCase() + kvar.slice(1) + "." : ""; }
+  else if (kvar) { title = kvar[0].toUpperCase() + kvar.slice(1); sub = ljus + "."; }
+  else { title = "Julmys"; sub = ljus + "."; }
+  return { lit, title, sub };
+}
+function julHtml(t){
+  const j = julInfo(t); if (!j) return "";
+  let s = '<svg class="julsvg" viewBox="0 0 360 132" role="img" aria-label="Adventsljusstake med ' + j.lit + ' tända ljus, julgran med kulörta kulor och saffransbullar">' +
+    '<defs><linearGradient id="jsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2550"/><stop offset="1" stop-color="#3a2457"/></linearGradient>' +
+    '<radialGradient id="jglow"><stop offset="0" stop-color="#ffd76a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient></defs>' +
+    '<rect width="360" height="132" fill="url(#jsky)"/>';
+  [[40, 70], [120, 20], [150, 52], [236, 30], [262, 64], [318, 20], [340, 46], [96, 52], [206, 16], [300, 76]].forEach((p, i) => { s += '<circle class="sn sn' + (i % 3) + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i % 2 ? 1.6 : 2.2) + '" fill="#fff" opacity=".8"/>'; });
+  // ljusslinga längs överkanten
+  s += '<path d="M8 6 Q 60 22 112 8 T 216 8 T 352 6" fill="none" stroke="#2c3a2c" stroke-width="1.5"/>';
+  const bulbs = ["#ff5a5a", "#ffd34d", "#5ab0ff", "#7be07b", "#ff8be0"];
+  [[20, 9], [44, 14], [70, 16], [96, 12], [128, 10], [154, 15], [182, 14], [206, 9], [232, 11], [258, 15], [286, 13], [312, 9], [338, 7]].forEach((p, i) => { s += '<ellipse cx="' + p[0] + '" cy="' + (p[1] + 4) + '" rx="3" ry="4.5" fill="' + bulbs[i % 5] + '"/>'; });
+  // snö
+  s += '<path d="M0 116 Q 90 100 180 112 T 360 110 L 360 132 L 0 132 Z" fill="#eef3fb"/>';
+  // adventsljusstake
+  s += '<rect x="16" y="100" width="104" height="12" rx="4" fill="#c9963f" stroke="#8f6420"/><ellipse cx="30" cy="100" rx="9" ry="3" fill="#3f7d3a"/><ellipse cx="68" cy="100" rx="10" ry="3" fill="#3f7d3a"/><ellipse cx="106" cy="100" rx="9" ry="3" fill="#3f7d3a"/>' +
+    '<circle cx="48" cy="99" r="2.2" fill="#d42a3c"/><circle cx="88" cy="99" r="2.2" fill="#d42a3c"/>';
+  [26, 50, 74, 98].forEach((x, i) => {
+    s += '<rect x="' + x + '" y="64" width="13" height="36" rx="2" fill="#fbf6ea" stroke="#e2d6bd"/><line x1="' + (x + 6.5) + '" y1="64" x2="' + (x + 6.5) + '" y2="60" stroke="#333" stroke-width="1.2"/>';
+    if (i < j.lit) s += '<circle cx="' + (x + 6.5) + '" cy="54" r="13" fill="url(#jglow)"/><g class="fl"><ellipse cx="' + (x + 6.5) + '" cy="54" rx="3.6" ry="6.5" fill="#ffb92e"/><ellipse cx="' + (x + 6.5) + '" cy="55.5" rx="1.8" ry="3.6" fill="#fff4c2"/></g>';
+  });
+  // julgran
+  s += '<rect x="174" y="104" width="14" height="12" fill="#6b4226"/><polygon points="181,26 154,62 208,62" fill="#2a8a52"/><polygon points="181,44 144,84 218,84" fill="#237a48"/><polygon points="181,62 134,108 228,108" fill="#1c6a3e"/>' +
+    '<polygon points="181,14 184,22 192,22 186,27 188,35 181,30 174,35 176,27 170,22 178,22" fill="#ffd34d" stroke="#e0a800" stroke-width=".8"/>' +
+    '<path d="M162 52 Q 181 60 198 50 M150 74 Q 181 84 210 72 M142 96 Q 181 108 222 94" fill="none" stroke="#f4d58d" stroke-width="1.4" stroke-dasharray="2 3"/>';
+  [[168, 46, "#e23b3b"], [193, 48, "#ffd34d"], [160, 66, "#3b82e2"], [182, 70, "#e85aa8"], [203, 66, "#d9dde6"], [152, 90, "#ffd34d"], [172, 92, "#e23b3b"], [193, 90, "#3b82e2"], [213, 92, "#e85aa8"], [181, 100, "#d9dde6"]]
+    .forEach(b => { s += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="4.6" fill="' + b[2] + '"/><circle cx="' + (b[0] - 1.5) + '" cy="' + (b[1] - 1.5) + '" r="1.3" fill="#fff" opacity=".7"/>'; });
+  // fat med saffransbullar och ett pepparkakshjärta
+  s += '<ellipse cx="296" cy="108" rx="48" ry="9" fill="#e9eef7" stroke="#c7cfdc"/>';
+  [[273, 99, -8], [316, 99, 10]].forEach(c => {
+    const T = 'transform="translate(' + c[0] + ' ' + c[1] + ') rotate(' + c[2] + ') scale(1.15)"', D = "M-10,-5 A5,5 0 1 0 -5,0 L5,0 A5,5 0 1 1 10,5";
+    s += '<g ' + T + '><path d="' + D + '" fill="none" stroke="#d9860a" stroke-width="8" stroke-linecap="round"/><path d="' + D + '" fill="none" stroke="#ffc441" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<circle cx="-10" cy="0" r="2.3" fill="#4a2511"/><circle cx="10" cy="0" r="2.3" fill="#4a2511"/></g>';
+  });
+  s += '<path d="M334 66 c-4 -6 -12 -2 -8 5 l8 8 l8 -8 c4 -7 -4 -11 -8 -5 z" fill="#b5652a"/><path d="M334 69 c-3 -4 -8 -1 -5 3 l5 5 l5 -5 c3 -4 -2 -7 -5 -3 z" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="1.5 1.5"/>';
+  s += "</svg>";
+  return '<div class="jul"><div class="jultxt"><b>' + esc(j.title) + "</b>" + (j.sub ? "<span>" + esc(j.sub) + "</span>" : "") + "</div>" + s + "</div>";
+}
+function readTimerHtml(){
+  const left = readLeft(); if (left == null) return "";
+  const rd = readMap()[iso(today())] || 0;
+  if (left <= 0) return '<div class="done"><h2>20 minuter klart!</h2><p>Bra läst! Berätta kort för en vuxen vad du läste. Bocka sedan av passet.</p>' +
+    '<div class="row"><button class="btn ghost" data-act="read" data-n="' + (rd >= 1 ? 2 : 1) + '">Bocka av läspasset</button><button class="btn plain" data-act="rstop">Stäng</button></div></div>';
+  return '<div class="sec"><h3>Läsklockan</h3><div class="timer"><b id="rclock">' + mmss(left) + '</b><span>kvar att läsa. Läs ostört tills klockan är slut.</span>' +
+    '<div class="bar"><i id="rbar" style="width:' + Math.round(left / READ_MS * 100) + '%"></i></div></div><button class="btn plain" data-act="rstop">Avbryt läsklockan</button></div>';
+}
+function readTick(){
+  if (rtick || !document.getElementById("rclock")) return;
+  rtick = setInterval(() => {
+    const el = document.getElementById("rclock"), bar = document.getElementById("rbar"), left = readLeft();
+    if (!el || left == null) { clearInterval(rtick); rtick = null; return; }
+    if (left <= 0) { clearInterval(rtick); rtick = null; render(); return; }
+    el.textContent = mmss(left); if (bar) bar.style.width = Math.round(left / READ_MS * 100) + "%";
+  }, 1000);
+}
+function weekReads(){ const t = today(), s = addDays(t, -wd(t)), m = readMap(); let n = 0; for (let i = 0; i < 7; i++) n += m[iso(addDays(s, i))] || 0; return n; }
+/* ---------- Firande när hela dagen är klar ---------- */
+function celebrate(){
+  if (typeof document.createElement !== "function" || document.getElementById("party")) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = document.createElement("canvas"); if (!cv.getContext) return;
+  cv.id = "party"; cv.className = "party"; document.body.appendChild(cv);
+  const W = window.innerWidth, H = window.innerHeight, dpr = window.devicePixelRatio || 1; cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext("2d"); c.scale(dpr, dpr);
+  const cols = ["#FFD23F", "#FF5D5D", "#39B8FF", "#4CD97B", "#B07CFF", "#FFB02E"];
+  const stars = Array.from({ length: 44 }, (_, i) => ({ x: Math.random() * W, y: -Math.random() * H, v: 140 + Math.random() * 240, s: 7 + Math.random() * 11, r: Math.random() * 6, col: i % 3 ? "#FFD23F" : cols[i % cols.length] }));
+  let parts = [], bursts = 0, next = 0.2, last = performance.now();
+  const t0 = last;
+  const star = s => { c.save(); c.translate(s.x, s.y); c.rotate(s.r); c.beginPath();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? s.s * 0.45 : s.s, a = i * Math.PI / 5 - Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    c.closePath(); c.fillStyle = s.col; c.fill(); c.restore(); };
+  const burst = () => { const x = W * (0.2 + Math.random() * 0.6), y = H * (0.15 + Math.random() * 0.35), col = cols[bursts % cols.length];
+    for (let i = 0; i < 48; i++) { const a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 230; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, col: i % 4 ? col : "#FFFFFF" }); }
+    bursts++; };
+  const step = now => {
+    const dt = Math.min(0.033, (now - last) / 1000), el = (now - t0) / 1000; last = now;
+    c.clearRect(0, 0, W, H);
+    if (el > next && bursts < 7) { burst(); next = el + 0.5; }
+    c.globalAlpha = el > 4.2 ? Math.max(0, 1 - (el - 4.2) / 0.8) : 1;
+    stars.forEach(s => { s.y += s.v * dt; s.r += dt * 2; star(s); });
+    parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 170 * dt; p.life -= dt * 0.75; c.globalAlpha = Math.max(0, p.life); c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, 3.2, 0, Math.PI * 2); c.fill(); });
+    c.globalAlpha = 1; parts = parts.filter(p => p.life > 0);
+    if (el < 5) requestAnimationFrame(step); else cv.remove();
+  };
+  requestAnimationFrame(step);
+}
+function syncDay(){
+  const it = todaysItems().all, m = doneMap(), d = iso(today());
+  const days = st.days[st.kid] || (st.days[st.kid] = {});
+  const was = !!days[d];
+  if (it.length && it.every(x => m[x.key])) days[d] = true; else delete days[d];
+  if (!was && days[d]) celebrate();
+}
+function streak(){
+  const days = st.days[st.kid] || {}; let d = today(), n = 0;
+  if (!days[iso(d)]) d = addDays(d, -1);
+  while (days[iso(d)]) { n++; d = addDays(d, -1); }
+  return n;
+}
+function eventsOn(date){
+  const d = iso(date), w = wd(date), out = [], ls = lessons(st.kid, date);
+  if (ls.length) out.push({ sum: true, type: "skola", title: "Skola " + ls[0][0] + " till " + ls[ls.length - 1][1] + (ls.some(l => l[2] === "Idrott") ? ". Idrott, ta med idrottskläder." : "") });
+  DATA.events.forEach(e => {
+    if (e.who !== "alla" && e.who !== st.kid) return;
+    if (e.date === d || (e.from && d >= e.from && d <= e.to) || (e.yearly && e.yearly === d.slice(5)) || (e.weekdays && e.weekdays.includes(w))) out.push(e);
+  });
+  const lu = lunch(st.kid, date); if (lu) out.push({ sum: true, type: "lunch", title: lunchTxt(lu) });
+  DATA.homework.forEach(h => { if (h.who === st.kid && h.plan) { for (let k = 0; k < h.plan.n; k++) if (passDate(h, k) === d) out.push({ title: h.subject + ": " + (h.short ? h.short + ", pass " : "pluggpass ") + (k + 1) + " av " + h.plan.n, type: "laxa" }); return; } if (h.who === st.kid && (h.weekday != null ? (h.weekday === w && !isOff(d)) : h.due === d)) out.push({ title: h.subject + ": " + h.title, type: "laxa", ex: h.ex }); });
+  return out;
+}
+const TYPE = { prov: "Prov", traning: "Träning", skola: "Skola", info: "Info", laxa: "Läxa", lunch: "Lunch" };
+const evHtml = e => '<div class="ev ' + esc(e.type) + '"><span class="k">' + (TYPE[e.type] || "Info") + '</span><span class="grow">' +
+  (e.time ? esc(e.time) + " " : "") + esc(e.title) + exChip(e) + "</span></div>";
+
+/* ---------- Inloggning och synk (bara i webbversionen, CLOUD är null i Claude-versionen) ---------- */
+const AUTHKEY = "veckokollen-auth", SYNCKEY = "veckokollen-sync";
+let auth = null, syncMeta = { h: {}, ts: {} }, syncInfo = { at: 0, err: "" }, syncBusy = false, syncAgain = false, syncTimer = 0, loginBusy = false, loginMsg = "", cloudWait = false;
+const putLS = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+if (CLOUD) { try { auth = JSON.parse(localStorage.getItem(AUTHKEY)); } catch (e) {} try { syncMeta = JSON.parse(localStorage.getItem(SYNCKEY)) || syncMeta; } catch (e) {} }
+const isKidUser = () => !!(CLOUD && auth && auth.role === "barn");
+const isParUser = () => !!(CLOUD && auth && auth.role === "foralder");
+const strHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ":" + s.length; };
+async function api(path, o){
+  o = o || {};
+  const h = { apikey: CLOUD.anon, "Content-Type": "application/json" };
+  if (o.prefer) h.Prefer = o.prefer;
+  const tok = o.token || (o.auth !== false && auth && auth.at);
+  if (tok) h.Authorization = "Bearer " + tok;
+  let r;
+  try { r = await fetch(CLOUD.url + path, { method: o.method || "GET", headers: h, body: o.body ? JSON.stringify(o.body) : undefined, cache: "no-store" }); }
+  catch (e) { const x = new Error("offline"); x.status = 0; throw x; }
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+  if (!r.ok) { const x = new Error((j && (j.error_description || j.msg || j.message || j.error)) || ("HTTP " + r.status)); x.status = r.status; throw x; }
+  return j;
+}
+function takeTok(j){ auth.at = j.access_token; auth.rt = j.refresh_token; auth.exp = Date.now() + (j.expires_in || 3600) * 1000; putLS(AUTHKEY, auth); }
+async function freshTok(){
+  if (auth.at && auth.exp - Date.now() > 120e3) return;
+  try { takeTok(await api("/auth/v1/token?grant_type=refresh_token", { method: "POST", auth: false, body: { refresh_token: auth.rt } })); }
+  catch (e) { if (e.status >= 400 && e.status < 500) { cloudLogout(true); render(); } throw e; }
+}
+/* Innehållet (läxor, scheman, övningar) ligger i databasen, inte i sidan. Barn får bara sin egen rad.
+   En kopia sparas på enheten så att appen öppnas direkt och fungerar utan nät. */
+const CKEY = "veckokollen-content";
+let vkC = null;
+if (CLOUD) { try { vkC = JSON.parse(localStorage.getItem(CKEY)); } catch (e) {} if (auth) { delete auth.keys; delete auth.keysAt; } }
+async function fetchContent(force){
+  if (!isParUser() && !auth.kid) { const x = new Error("ingen roll"); x.status = 401; throw x; }
+  const ids = isParUser() ? ["all", "par"] : [auth.kid];
+  const meta = (await api("/rest/v1/content?select=id,ts&id=in.(" + ids.join(",") + ")")) || [];
+  const c = vkC && vkC.user === auth.email ? vkC : { user: auth.email, ts: {} };
+  const need = meta.filter(r => force || +r.ts !== c.ts[r.id]).map(r => r.id);
+  if (!need.length) return false;
+  const rows = (await api("/rest/v1/content?select=id,data,ts&id=in.(" + need.join(",") + ")")) || [];
+  rows.forEach(r => { if (r.id === "par") c.par = r.data; else c.kid = r.data; c.ts[r.id] = +r.ts; });
+  vkC = c; putLS(CKEY, c); return true;
+}
+async function cloudLogin(user, pw){
+  const u = user.trim().toLowerCase(), email = u.includes("@") ? u : u + "@" + CLOUD.domain;
+  const j = await api("/auth/v1/token?grant_type=password", { method: "POST", auth: false, body: { email, password: pw } });
+  auth = { user: u.split("@")[0], email }; takeTok(j);
+  const m = await api("/rest/v1/members?select=role,kid&email=eq." + encodeURIComponent(email));
+  if (!m || !m[0]) { cloudLogout(false); const x = new Error("member"); x.status = 403; throw x; }
+  auth.role = m[0].role; auth.kid = m[0].kid; putLS(AUTHKEY, auth); await fetchContent(true);
+}
+/* Öppna innehållet med nyckeln från inloggningen. Barnkonton låses till sin egen profil. */
+function cloudOpen(){
+  if (!auth || !vkC || vkC.user !== auth.email || !vkC.kid || !vkC.kid.kids) return false;
+  DATA = vkC.kid; PARENT = isParUser() ? (vkC.par || null) : null;
+  if (isKidUser() && DATA.kids[auth.kid]) st.kid = auth.kid;
+  if (!DATA.kids[st.kid]) st.kid = Object.keys(DATA.kids)[0];
+  if (isKidUser() && tab === "foralder") tab = "idag";
+  return true;
+}
+function cloudLogout(server){
+  const a = auth; auth = null; putLS(AUTHKEY, null); vkC = null; putLS(CKEY, null); syncMeta = { h: {}, ts: {} }; putLS(SYNCKEY, null);
+  DATA = null; PARENT = null; tab = "idag"; S = null; X = null;
+  if (server && a && a.at) api("/auth/v1/logout", { method: "POST", token: a.at }).catch(() => {});
+}
+/* Framsteg delas upp i en rad per barn och en rad för föräldrafliken. */
+const SL = ["done", "days", "read", "study", "game", "gotd", "rt"];
+const myRows = () => isParUser() ? Object.keys(DATA.kids).concat("par") : (auth && auth.kid ? [auth.kid] : []);
+function sliceOf(id){
+  if (id === "par") return { par: st.par || {} };
+  const o = { points: st.points[id] || 0, kudos: st.kudos || {} };
+  SL.forEach(k => { const v = (st[k] || {})[id]; if (v != null) o[k] = v; });
+  return o;
+}
+function putSlice(id, o){
+  o = o || {};
+  if (id === "par") { st.par = o.par || {}; return; }
+  st.points[id] = o.points || 0; if (o.kudos) st.kudos = Object.assign({}, st.kudos || {}, o.kudos);
+  SL.forEach(k => { st[k] = st[k] || {}; if (o[k] != null) st[k][id] = o[k]; else delete st[k][id]; });
+}
+const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+function mergeObj(a, b){ if (!isObj(a) || !isObj(b)) return b === undefined ? a : b; const o = Object.assign({}, a); Object.keys(b).forEach(k => { o[k] = k in a ? mergeObj(a[k], b[k]) : b[k]; }); return o; }
+function mergeSlice(rem, loc){ const o = mergeObj(rem || {}, loc || {}); if ("points" in o) o.points = Math.max(o.points || 0, (rem && rem.points) || 0); return o; }
+const userBusy = () => !!(S || G || M || D || (B && !B.over) || X || (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)));
+async function cloudSync(){
+  if (!CLOUD || !auth || !auth.rt || !DATA) return;
+  if (syncBusy) { syncAgain = true; return; }
+  syncBusy = true; let changed = false;
+  try {
+    await freshTok(); if (!auth) return;
+    await fetchContent(false); if (vkC && vkC.kid && DATA !== vkC.kid && !userBusy()) { cloudOpen(); changed = true; }
+    const rows = (await api("/rest/v1/progress?select=id,state,ts")) || [];
+    for (const id of myRows()) {
+      const r = rows.find(x => x.id === id), loc = sliceOf(id), dirty = strHash(JSON.stringify(loc)) !== syncMeta.h[id];
+      const remNew = !!r && +r.ts > (syncMeta.ts[id] || 0);
+      if (remNew && !dirty) { putSlice(id, r.state); syncMeta.h[id] = strHash(JSON.stringify(sliceOf(id))); syncMeta.ts[id] = +r.ts; changed = true; continue; }
+      if (remNew) { putSlice(id, mergeSlice(r.state, loc)); changed = true; }
+      else if (!dirty) continue;
+      const state = sliceOf(id);
+      /* Skriv bara om raden inte ändrats sedan vi läste den. Annars läser vi om och slår ihop. */
+      const res = r ? await api("/rest/v1/progress?id=eq." + id + "&ts=eq." + r.ts, { method: "PATCH", prefer: "return=representation", body: { state } })
+                    : await api("/rest/v1/progress", { method: "POST", prefer: "return=representation", body: [{ id, state }] }).catch(e => { if (e.status === 409) return []; throw e; });
+      if (res && res[0]) { syncMeta.h[id] = strHash(JSON.stringify(state)); syncMeta.ts[id] = +res[0].ts; } else syncAgain = true;
+    }
+    putLS(SYNCKEY, syncMeta); syncInfo = { at: Date.now(), err: "" };
+  } catch (e) { syncInfo.err = e.status === 0 ? "Ingen uppkoppling just nu." : "Synken misslyckades (" + (e.message || "fel") + ")."; }
+  finally {
+    syncBusy = false;
+    if (changed) { saveLocal(); if (!DATA || !userBusy()) render(); }
+    if (syncAgain) { syncAgain = false; cloudSoon(400); }
+  }
+}
+function cloudSoon(ms){ if (!CLOUD || !auth) return; clearTimeout(syncTimer); syncTimer = setTimeout(cloudSync, ms == null ? 1500 : ms); }
+function viewLogin(){
+  if (cloudWait) return '<div class="sec" style="margin-top:10vh"><h1>Veckokollen</h1><p class="date">Öppnar …</p></div>';
+  return viewHello('<form id="login" class="sec">' +
+    '<label for="lu"><h3>Användarnamn</h3></label><input class="ans" id="lu" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" value="' + esc(hxUser) + '">' +
+    '<label for="lp"><h3>Lösenord</h3></label><input class="ans" id="lp" type="password" autocomplete="current-password" maxlength="100">' +
+    (loginMsg ? '<p class="fb no">' + esc(loginMsg) + "</p>" : "") +
+    '<button class="btn" type="submit"' + (loginBusy ? " disabled" : "") + ">" + (loginBusy ? "Loggar in …" : "Logga in") + "</button></form>");
+}
+/* Startsida för version 2.0. Visas i stället för den enkla inloggningen tills man har loggat in. */
+let hxUser = "", hxDone = false, hxBalloons = null;
+const HXC = ["#E8502A", "#D6337F", "#F5B700", "#2E9E6A", "#A855F7", "#3B82F6"];
+const hxReduce = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+const hxStandalone = () => navigator.standalone === true || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+function viewHello(form){
+  const sa = hxStandalone();
+  if (hxBalloons == null) hxBalloons = hxReduce() ? "" : HXC.concat(HXC[0]).map((c, i) =>
+    '<i class="hx-b" aria-hidden="true" style="left:' + (5 + i * 13 + Math.round(Math.random() * 6 - 3)) + "%;background:" + c + ";color:" + c +
+    ";animation-duration:" + (11 + Math.random() * 7).toFixed(1) + "s;animation-delay:" + (Math.random() * 9).toFixed(1) + 's"></i>').join("");
+  const hero = '<div class="hx-hero"><div class="hx-badge">Ny version</div><div class="hx-big" aria-hidden="true">2.0</div>' +
+    '<div class="hx-party" aria-hidden="true"><span>🎉</span><span>🎆</span><span>🥳</span><span>🎈</span><span>🎊</span></div>' +
+    "<h1>Välkommen till nya Veckokollen!</h1><p>Nu sparas allt du gör. Du loggar in en gång och sedan kommer appen ihåg dig.</p>" +
+    '<button class="hx-cta" id="hx-go" type="button">' + (sa ? "Logga in ➜" : "Kom igång ↓") + "</button></div>";
+  const steps = sa ? "" : '<section class="hx-card" id="hx-steps"><h2><span class="hx-ic" aria-hidden="true">🚀</span>Så kommer du igång</h2><ol class="hx-steps">' +
+    '<li><b>Lägg Veckokollen på hemskärmen</b><span>Tryck på Dela <span class="hx-share" aria-hidden="true">↑</span> och välj ”Lägg till på hemskärmen”.</span></li>' +
+    "<li><b>Öppna den nya ikonen och logga in</b><span>Användarnamn och lösenord får du av pappa eller mamma. Spara gärna lösenordet när iPaden frågar.</span></li>" +
+    "<li><b>Ta bort den gamla ikonen</b><span>Håll fingret på den gamla Veckokollen-ikonen och välj ”Ta bort”.</span></li></ol></section>";
+  const login = '<section class="hx-card" id="hx-login"><h2><span class="hx-ic" aria-hidden="true">🔑</span>Logga in</h2><p class="hx-lead">' +
+    (sa ? "Användarnamn och lösenord får du av pappa eller mamma." : "Gör det helst i den nya ikonen på hemskärmen. Användarnamn och lösenord får du av pappa eller mamma.") +
+    "</p>" + form + "</section>";
+  const nytt = '<section class="hx-card"><h2><span class="hx-ic" aria-hidden="true">✨</span>Det här är nytt</h2><div class="hx-grid">' +
+    [["💾", "Allt sparas", "Bockar, poäng och Grej of the Day finns kvar nästa gång."],
+     ["🔑", "Eget konto", "Logga in en gång. Ingen kod varje gång du öppnar."],
+     ["📱", "Samma på alla enheter", "Det du gör på iPaden syns också på telefonen."],
+     ["👨‍👩‍👧‍👦", "Pappa och mamma ser samma", "Båda föräldrarna ser hur det går, var de än är."],
+     ["✈️", "Fungerar utan nät", "Det du gör sparas och skickas när nätet är tillbaka."],
+     ["🔒", "Bara för familjen", "Du ser din egen vy. Ingen utanför familjen kommer in."]].map(n =>
+      '<div class="hx-new"><div class="e" aria-hidden="true">' + n[0] + "</div><b>" + n[1] + "</b><span>" + n[2] + "</span></div>").join("") + "</div></section>";
+  const flow = '<section class="hx-card"><h2><span class="hx-ic" aria-hidden="true">⚙️</span>Så funkar den</h2><div class="hx-flow">' +
+    [["👋", "Du loggar in en gång", "Appen kommer ihåg dig på den enheten."],
+     ["✅", "Du bockar av och övar som vanligt", "Allt sparas direkt."],
+     ["☁️", "Det skickas till familjens molnlager", "Där finns det kvar, även om iPaden startas om."],
+     ["🔄", "Dina andra enheter hämtar det", "Inom någon minut visar de samma sak."]].map(f =>
+      '<div><span class="e" aria-hidden="true">' + f[0] + "</span><span><b>" + f[1] + '</b><span class="d">' + f[2] + "</span></span></div>").join('<i aria-hidden="true">↓</i>') +
+    "</div></section>";
+  const know = '<section class="hx-card"><h2><span class="hx-ic" aria-hidden="true">💡</span>Bra att veta</h2><ul class="hx-know">' +
+    '<li data-e="🆕"><b>Vi börjar om från noll.</b> Det du bockade av i gamla versionen följer inte med.</li>' +
+    '<li data-e="🤔"><b>Glömt lösenordet?</b> Fråga pappa eller mamma, så ordnar de ett nytt.</li>' +
+    '<li data-e="🚪"><b>Logga ut</b> gör man bara om någon annan ska använda enheten.</li>' +
+    '<li data-e="🔁"><b>Nya läxor och schemaändringar</b> kommer in av sig själva. Du behöver inte göra något.</li>' +
+    (sa ? '<li data-e="🗑️"><b>Har du kvar den gamla ikonen?</b> Håll fingret på den och välj ”Ta bort”.</li>' : "") +
+    '</ul><button class="hx-again" id="hx-again" type="button">Mer fyrverkerier! 🎆</button></section>';
+  return hxBalloons + '<div class="hx" id="hx">' + hero + (sa ? login + nytt : steps + login + nytt) + flow + know + "</div>";
+}
+const hxFx = (() => {
+  let cv = null, cx = null, W = 0, H = 0, last = 0, auto = 0, running = false;
+  const rockets = [], sparks = [], confetti = [];
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[(Math.random() * a.length) | 0];
+  const COL = HXC.concat(["#FF7EB6", "#FFD23F"]);
+  function size(){ if (!cv) return; const dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function init(){ if (cv || hxReduce()) return; cv = document.createElement("canvas"); cv.id = "hx-fx"; cv.setAttribute("aria-hidden", "true");
+    document.body.insertBefore(cv, document.body.firstChild); cx = cv.getContext("2d"); size(); addEventListener("resize", size); }
+  function launch(){ rockets.push({ x: rnd(W * .15, W * .85), y: H + 10, vx: rnd(-.6, .6), vy: rnd(-11.5, -8.5) * Math.min(1, H / 800 + .35), c: pick(COL) }); }
+  function burst(x, y, c){ const n = 70, c2 = pick(COL);
+    for (let i = 0; i < n; i++) { const a = (Math.PI * 2 * i) / n, s = rnd(1.5, 5.2); sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(55, 85), max: 85, c: i % 3 ? c : c2 }); } }
+  function conf(x, y, n){ if (!cv) return;
+    for (let i = 0; i < n; i++) confetti.push({ x, y, vx: rnd(-7, 7), vy: rnd(-13, -4), r: rnd(0, 6.28), vr: rnd(-.25, .25), w: rnd(6, 11), h: rnd(3, 6), c: pick(COL), life: rnd(140, 220) });
+    go(); }
+  function frame(t){
+    if (!document.getElementById("hx")) { auto = 0; rockets.length = sparks.length = confetti.length = 0; }
+    cx.clearRect(0, 0, W, H);
+    if (t - last > 900 && auto > 0) { launch(); if (Math.random() < .5) launch(); last = t; auto--; }
+    for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.x += r.vx; r.y += r.vy; r.vy += .16;
+      cx.fillStyle = r.c; cx.beginPath(); cx.arc(r.x, r.y, 2.6, 0, 7); cx.fill(); cx.fillStyle = "rgba(255,200,120,.5)"; cx.fillRect(r.x - 1, r.y + 3, 2, 10);
+      if (r.vy >= -1) { burst(r.x, r.y, r.c); rockets.splice(i, 1); } }
+    for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vx *= .975; s.vy = s.vy * .975 + .06; s.life--;
+      cx.globalAlpha = Math.max(0, s.life / s.max); cx.fillStyle = s.c; cx.beginPath(); cx.arc(s.x, s.y, 2.2, 0, 7); cx.fill(); if (s.life <= 0) sparks.splice(i, 1); }
+    cx.globalAlpha = 1;
+    for (let i = confetti.length - 1; i >= 0; i--) { const p = confetti[i]; p.x += p.vx; p.y += p.vy; p.vx *= .985; p.vy = p.vy * .985 + .22; p.r += p.vr; p.life--;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); cx.restore();
+      if (p.life <= 0 || p.y > H + 40) confetti.splice(i, 1); }
+    if (auto > 0 || rockets.length || sparks.length || confetti.length) requestAnimationFrame(frame); else { running = false; cx.clearRect(0, 0, W, H); }
+  }
+  function go(){ if (cv && !running) { running = true; last = 0; requestAnimationFrame(frame); } }
+  function party(n){ if (!cv) return; auto = Math.max(auto, n); go(); }
+  return { init, party, conf, w: () => W, h: () => H };
+})();
+function hxStart(){
+  if (!document.getElementById("hx")) return;
+  hxFx.init();
+  if (!hxDone) { hxDone = true; setTimeout(() => { hxFx.party(9); hxFx.conf(hxFx.w() / 2, hxFx.h() * .35, 120); }, 250); }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("#hx-go, #hx-again"); if (!b) return;
+  if (b.id === "hx-again") { hxFx.party(6); hxFx.conf(e.clientX || hxFx.w() / 2, e.clientY || hxFx.h() / 2, 90); return; }
+  const to = document.getElementById(hxStandalone() ? "hx-login" : "hx-steps");
+  if (to) to.scrollIntoView({ behavior: hxReduce() ? "auto" : "smooth", block: "start" });
+  hxFx.conf(hxFx.w() / 2, hxFx.h() * .45, 80);
+  if (hxStandalone()) { const u = document.getElementById("lu"); if (u) setTimeout(() => u.focus({ preventScroll: true }), 450); }
+});
+async function doLogin(){
+  const u = (document.getElementById("lu") || {}).value || "", p = (document.getElementById("lp") || {}).value || ""; hxUser = u;
+  if (!u.trim() || !p) { loginMsg = "Fyll i användarnamn och lösenord."; render(); return; }
+  loginBusy = true; loginMsg = ""; render();
+  try { await cloudLogin(u, p); if (!cloudOpen()) { cloudLogout(true); throw Object.assign(new Error("keys"), { status: 500 }); } syncMeta = { h: {}, ts: {} }; await cloudSync(); }
+  catch (e) { loginMsg = e.status === 0 ? "Ingen uppkoppling. Försök igen när enheten är online." : e.status === 400 || e.status === 401 ? "Fel användarnamn eller lösenord." :
+    e.status === 403 ? "Kontot finns men är inte kopplat till familjen. Säg till pappa eller mamma." : "Något gick fel. Försök igen om en stund."; DATA = null; }
+  loginBusy = false; render();
+}
+const cloudInfo = () => {
+  if (!CLOUD || !auth) return "";
+  const t = syncInfo.at ? new Date(syncInfo.at).toTimeString().slice(0, 5).replace(":", ".") : "";
+  return "<br>Inloggad som: " + esc(auth.user) + " (" + (isParUser() ? "förälder" : "barn") + ")" +
+    "<br>Synk: " + (syncInfo.err ? esc(syncInfo.err) : t ? "senast kl. " + t : "väntar");
+};
+
+/* ---------- Vyer ---------- */
+function header(){
+  const k = DATA.kids, t = today();
+  return '<div class="top hdr"><div><h1>Hej ' + esc(k[st.kid].name) + '!</h1><p class="date">' + esc(nice(t)[0].toUpperCase() + nice(t).slice(1)) + " · v. " + weekNo(t) + " · " + homeWeek(t) + '</p></div>' +
+    (isKidUser() ? "" : '<div class="who" role="group" aria-label="Välj vem du är">' + Object.keys(k).map(id =>
+      '<button data-act="kid" data-id="' + id + '" aria-pressed="' + (st.kid === id) + '">' + esc(k[id].name) + "</button>").join("") + "</div>") + "</div>";
+}
+function choreSteps(c){ return c.steps ? c.steps.map(x => typeof x === "string" ? x : x[home(today())]) : (c.note ? [c.note] : []); }
+function taskBtn(x, title, sub, ex, extra, lines){
+  const m = doneMap();
+  return '<button class="task"' + (extra || "") + ' data-act="toggle" data-key="' + x.key + '" aria-pressed="' + !!m[x.key] + '"><span class="box">' + (m[x.key] ? "✓" : "") +
+    '</span><span class="grow"><span class="t">' + esc(title) + "</span>" + (ex ? exChip({ ex: true }) : "") + (sub ? '<br><span class="s">' + esc(sub) + "</span>" : "") +
+    (lines && lines.length ? '<br><span class="s">' + lines.map((l, i) => (lines.length > 1 ? (i + 1) + ". " : "") + esc(l)).join("<br>") + "</span>" : "") + "</span></button>";
+}
+function section(name, items, html, empty){
+  return '<div class="sec"><h3>' + name + '</h3><div class="list">' + (items.length ? items.map(html).join("") : '<p class="empty">' + empty + "</p>") + "</div></div>";
+}
+function viewIdag(){
+  const it = todaysItems(), m = doneMap(), n = it.all.length, dn = it.all.filter(x => m[x.key]).length;
+  const d = iso(today()), ev = eventsOn(today()).filter(e => e.type !== "laxa" && !e.sum), ls = lessons(st.kid, today());
+  let h = header();
+  h += readTimerHtml();
+  h += julHtml(today());
+  if (!canStore) h += '<div class="gate"><h2>Det här sparas inte</h2><p>Webbläsaren på den här enheten sparar inte det du bockar av. Visa pappa eller mamma.</p></div>';
+  (DATA.kudos || []).filter(k => k.who === st.kid && d >= k.from && d <= k.to && !((st.kudos || {})[k.id])).forEach(k => {
+    h += '<div class="kudos"><div class="kmedal" aria-hidden="true">🏆</div><div><h2>' + esc(k.title) + "</h2><p>" + esc(k.text) + "</p>" + (k.by ? '<p class="kby">' + esc(k.by) + "</p>" : "") +
+      '<button class="btn" data-act="kudos" data-id="' + esc(k.id) + '">Tack!</button></div></div>';
+  });
+  h += '<div class="score"><div><b>' + dn + " av " + n + '</b><span>klart i dag</span><div class="bar"><i style="width:' + (n ? Math.round(dn/n*100) : 0) + '%"></i></div></div>' +
+       '<div><b>★ ' + (st.points[st.kid] || 0) + '</b><span>poäng</span></div><div><b>' + streak() + '</b><span>dagar i rad</span></div></div>';
+  const gate = it.hw.concat(it.ch), left = gate.filter(x => !m[x.key]);
+  if (gate.length && !left.length) h += '<div class="done"><h2>Sysslor och läxor är klara!</h2><p>Ta en bild på det du gjort och skicka den till pappa på sms. Sedan godkänner han skärmtiden.</p>' +
+    (dn === n ? "<p>Hela dagens lista är klar. Stjärnklart jobbat!</p>" : "") + "</div>";
+  else if (gate.length) h += '<div class="gate"><h2>Ingen skärmtid än</h2><p>Gör klart det här först:</p><ul>' +
+    left.map(x => "<li>" + esc(x.label || (x.h ? x.h.subject + ": " + x.h.title : x.c.title)) + "</li>").join("") + "</ul></div>";
+  if (ev.length) h += '<div class="sec"><h3>I dag i kalendern</h3><div class="list">' + ev.map(evHtml).join("") + "</div></div>";
+  if (ls.length) h += '<div class="sec"><h3>Skoldagen</h3><div class="list">' + ls.map(l => '<div class="ev skola"><span class="k">' + esc(l[0]) + '</span><span class="grow">' + esc(l[2]) + ' <span style="color:var(--muted)">till ' + esc(l[1]) + "</span></span></div>").join("") +
+    (l => l ? '<div class="ev lunch"><span class="k">Lunch</span><span class="grow">' + esc(lunchTxt(l)) + "</span></div>" : "")(lunch(st.kid, today())) + "</div></div>";
+  h += section("Morgon", it.morgon, x => taskBtn(x, x.r.title), "Inget inlagt.");
+  h += section('Skolan <span class="chip">Före skärmtid</span>', it.hw, x => x.pass != null ? passRow(x) : '<div class="task" style="padding:0">' +
+    taskBtn(x, x.h.subject + ": " + x.h.title, "Till " + nice(parse(x.due)) + (x.due < d ? ". Försenad." : ""), x.h.ex, ' style="border:0;flex:1"') +
+    (x.h.deck ? '<button class="link" data-act="open" data-id="' + esc(x.h.deck) + '">Öva</button>' : "") + "</div>", "Inga läxor inlagda just nu.");
+  h += section('Hemma <span class="chip">Före skärmtid</span>', it.ch, x => taskBtn(x, x.c.title, null, false, "", choreSteps(x.c)),
+    "Inga uppgifter hemma i dag.");
+  if (it.td.length) h += section("Att göra", it.td, x => taskBtn(x, x.t.title, x.t.date < d ? "Från " + nice(parse(x.t.date)) + ". Står kvar tills den är gjord." : null, false, "", x.t.steps), "");
+  if (DATA.gotd && DATA.gotd.length) { const gd = gotdToday(), gn = Math.min(gotdWeek(), GOAL), req = it.g.length > 0, nx = gotdNext();
+    h += '<div class="sec"><h3>Grej of the Day' + (req && !gd ? ' <span class="chip">Tills veckans tre är klara</span>' : "") + '</h3><button class="task" data-act="tab" data-id="ova" aria-pressed="' + gd + '"><span class="box">' + (gd ? "✓" : "") + '</span><span class="grow"><span class="t">' +
+    (gd ? "Dagens grej" : nx < 0 ? "Alla grejer är gjorda" : req ? "Gör dagens grej under Öva" : "Veckans tre är klara. Gör en extra om du vill") + '</span><br><span class="s">' + (gd ? "Klar och godkänd i dag. " : "") + gn + " av " + GOAL + " godkända den här veckan. Tre ger Pringles på fredag." + (gotdDue() >= 0 ? " En minnesfråga väntar." : "") + "</span></span></button></div>"; }
+  const rd = readMap()[d] || 0, wr = weekReads(), goal = 5;
+  h += '<div class="sec"><h3>Läsning</h3><div class="deck"><div><h2>' + wr + " av " + goal + ' läspass den här veckan</h2><div class="bar"><i style="width:' + Math.min(100, Math.round(wr / goal * 100)) + '%"></i></div></div>' +
+    '<div class="row"><button class="btn' + (rd >= 1 ? "" : " ghost") + '" data-act="read" data-n="1" aria-pressed="' + (rd >= 1) + '">' + (rd >= 1 ? "✓ " : "") + 'Läst 20 minuter</button>' +
+    '<button class="btn' + (rd >= 2 ? "" : " ghost") + '" data-act="read" data-n="2" aria-pressed="' + (rd >= 2) + '">' + (rd >= 2 ? "✓ " : "") + "Ett pass till</button></div>" +
+    (readRun() ? '<p style="color:var(--muted)">Läsklockan går. Den syns överst på sidan.</p>' : '<button class="btn" data-act="rstart">Starta läsklockan, 20 minuter</button>') +
+    (wr >= goal ? '<p class="fb">Veckans läsmål är nått! Välj en belöning tillsammans med en vuxen.</p>'
+                : '<p style="color:var(--muted)">Läs ostört i 20 minuter, på ditt rum eller tillsammans. Berätta sedan kort för en vuxen vad du läste, så bockar ni av ihop. Fem pass på en vecka ger en belöning, och det blir ett nytt försök varje måndag.</p>') +
+    '<p style="color:var(--muted)">Belöningar att välja på: ' + esc((DATA.rewards || []).join(", ")) + ".</p></div></div>";
+  h += section("Kväll", it.kvall, x => taskBtn(x, x.r.title), "Inget inlagt.");
+  if (!CLOUD) h += '<button class="btn plain" data-act="xopen">Flytta framsteg till en annan enhet</button>';
+  return h;
+}
+function viewKalender(){
+  if (weekOffset < 0) weekOffset = 0;
+  const t = today(), start = addDays(t, weekOffset*7), end = addDays(start, 6);
+  const dm = d => d.getDate() + " " + MON[d.getMonth()].slice(0,3);
+  let h = header() + '<div class="weeknav"><button data-act="week" data-n="-1" aria-label="Tidigare dagar"' + (weekOffset ? "" : ' disabled style="visibility:hidden"') + '>‹</button><h2>' +
+    dm(start) + " till " + dm(end) + '</h2><button data-act="week" data-n="1" aria-label="Senare dagar">›</button></div>';
+  if (weekOffset) h += '<button class="btn plain" data-act="week" data-n="0">Till i dag</button>';
+  const big = e => !e.sum && e.type !== "lunch" && !e.weekdays;
+  const wkLine = d => '<p class="date wk">v. ' + weekNo(d) + " · " + homeWeek(d) + "</p>";
+  h += "<div>";
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(start, i), ev = eventsOn(d), isT = iso(d) === iso(t), isN = iso(d) === iso(addDays(t, 1));
+    if (i === 0 || wd(d) === 0) h += wkLine(d);
+    if (isT) {
+      const ls = lessons(st.kid, d), imp = ev.filter(big), rest = ev.filter(e => !big(e));
+      h += '<div class="nowcard"><p class="nowtag">I dag</p><h3>' + DAYS[wd(d)] + "dag " + d.getDate() + " " + MON[d.getMonth()] + "</h3>" +
+        (imp.length ? '<p class="nowsub">Viktigt i dag</p><div class="list hot">' + imp.map(evHtml).join("") + "</div>" : '<p class="nowsub">Inget särskilt inlagt i dag</p>') +
+        (rest.length ? '<div class="list">' + rest.map(evHtml).join("") + "</div>" : "") +
+        (ls.length ? '<p class="nowsub">Dagens schema</p><div class="les">' + ls.map(l => '<div><span>' + esc(l[0]) + " till " + esc(l[1]) + "</span><b>" + esc(l[2]) + "</b></div>").join("") + "</div>" : "") +
+        "</div>";
+      continue;
+    }
+    h += '<div class="day' + (isN ? " next" : "") + '"><div class="d"><b>' + d.getDate() + "</b><span>" + (isN ? "I morgon" : DAYS[wd(d)]) + '</span></div><div class="list">' +
+      (ev.length ? ev.map(evHtml).join("") : '<span class="none">Inget inlagt</span>') + "</div></div>";
+  }
+  h += "</div>";
+  const up = [];
+  for (let i = 0; i < 60 && up.length < 4; i++) { const d = addDays(t, i); eventsOn(d).forEach(e => { if ((e.type === "prov" || e.type === "skola") && !e.sum && !up.some(u => u.e === e)) up.push({ d, e }); }); }
+  if (up.length) h += '<div class="sec"><h3>Kommande prov och skoldagar</h3><div class="list">' + up.slice(0,4).map(x =>
+    '<div class="ev ' + esc(x.e.type) + '"><span class="k">' + x.d.getDate() + " " + MON[x.d.getMonth()].slice(0,3) + '</span><span class="grow">' + esc(x.e.title) + exChip(x.e) + "</span></div>").join("") + "</div></div>";
+  return h;
+}
+/* ---------- Pluggpass inför prov ---------- */
+let tick = null;
+function stopTick(){ if (tick) { clearInterval(tick); tick = null; } }
+function studyState(id){ const k = st.study[st.kid] || (st.study[st.kid] = {}); return k[id] || (k[id] = { ok: {} }); }
+function passDate(h, k){ return iso(addDays(parse(h.due), -(h.plan.n - k))); }
+/* Visarklocka. c = "3.30". Kort tjock visare = timmar, lång smal = minuter. */
+function clockSvg(c){
+  const [hh, mm] = String(c).split(".").map(Number), ha = ((hh % 12) + mm / 60) * 30, ma = mm * 6;
+  let s = '<svg class="clock" viewBox="0 0 200 200" role="img" aria-label="Visarklocka"><circle cx="100" cy="100" r="94" class="cf"/>';
+  for (let i = 0; i < 60; i++) { const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 86 : 80, x1 = 100 + Math.sin(a) * r1, y1 = 100 - Math.cos(a) * r1, x2 = 100 + Math.sin(a) * 90, y2 = 100 - Math.cos(a) * 90;
+    s += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" class="' + (i % 5 ? "tk" : "tk5") + '"/>'; }
+  s += '<line x1="100" y1="100" x2="100" y2="52" class="hh" transform="rotate(' + ha + ' 100 100)"/>';
+  s += '<line x1="100" y1="100" x2="100" y2="22" class="mh" transform="rotate(' + ma + ' 100 100)"/>';
+  for (let n = 1; n <= 12; n++) { const a = n * 30 * Math.PI / 180; s += '<text x="' + (100 + Math.sin(a) * 66).toFixed(1) + '" y="' + (100 - Math.cos(a) * 66 + 7).toFixed(1) + '" class="cn">' + n + "</text>"; }
+  return s + '<circle cx="100" cy="100" r="6" class="cc"/></svg>';
+}
+function studyPool(h){
+  const out = [];
+  (h.decks || []).forEach(id => { const d = DATA.decks.find(x => x.id === id); if (!d) return;
+    if (d.levels) d.levels.forEach((l, li) => { if (h.lv && !h.lv.includes(li)) return; l.quiz.forEach(q => out.push({ q: q.q, a: q.a, o: q.o, w: q.w, f: q.f, c: q.c, oc: q.oc })); });
+    else if (d.quiz) d.quiz.forEach(q => out.push({ q: q.q, a: q.a, o: q.o, w: q.w, f: q.f }));
+    else if (d.cards) { const all = [...new Set(d.cards.map(c => c[1]))]; d.cards.forEach(c => out.push({ q: c[0], a: c[1], w: c[2], h: c[3], p: c[4], o: shuffle(all.filter(a => a !== c[1])).slice(0, 3) })); } });
+  out.forEach((x, i) => { x.idx = i; });
+  return out;
+}
+function clockText(){ const s = Math.ceil(Math.max(0, S.study.end - Date.now()) / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function clockPct(){ return Math.max(0, Math.min(100, (S.study.end - Date.now()) / (S.study.min * 60000) * 100)); }
+function finishStudy(timeUp){
+  const ok = studyState(S.study.id).ok, key = "s:" + S.study.id + ":" + S.study.k, m = doneMap();
+  S.study.left = S.study.idxs.filter(i => !ok[i]).length;
+  S.study.done = timeUp ? "time" : "all";
+  if (!m[key]) { m[key] = iso(today()); pts(5); }
+  syncDay(); save(); stopTick();
+}
+function startStudy(id, k){
+  const h = DATA.homework.find(x => x.id === id); if (!h || !h.plan) return;
+  const pool = studyPool(h), n = h.plan.n, ok = studyState(id).ok, last = k === n - 1;
+  const items = pool.filter(x => last || ((x.p != null ? x.p : Math.floor(x.idx * n / pool.length)) <= k && !ok[x.idx]));
+  const g0 = DATA.decks.find(x => x.id === (h.decks || [])[0]) || {}, bare = last && h.plan.fade;
+  S = { deck: { subject: h.subject, title: "pluggpass " + (k + 1) + " av " + n, quiz: true, guide: bare ? null : (g0.guide || deckSummary(g0)) }, nohint: bare, bare, mode: h.plan.mode || "quiz", queue: shuffle(items), i: 0, right: 0, tries: 0, shown: false, fb: null, opts: null,
+        study: { id, k, min: h.plan.min, end: Date.now() + h.plan.min * 60000, idxs: items.map(x => x.idx), done: null, left: 0 } };
+  tab = "ova";
+  if (!items.length) { finishStudy(false); return; }
+  stopTick();
+  tick = setInterval(() => {
+    if (!S || !S.study || S.study.done) return stopTick();
+    if (Date.now() >= S.study.end) { finishStudy(true); render(); return; }
+    const c = document.getElementById("clock"), b = document.getElementById("clockbar");
+    if (c) c.textContent = clockText(); if (b) b.style.width = clockPct() + "%";
+  }, 1000);
+}
+function studySummary(){
+  const t = S.study.done === "time";
+  return '<div class="done"><h2>' + (t ? "Tiden är slut!" : "Passet är klart!") + "</h2><p>" + S.right + " rätt. " +
+    (S.study.left ? S.study.left + " frågor flyttas till nästa pass." : "Alla frågor i passet sitter.") + ' Ta fem minuters paus nu.</p></div><button class="btn" data-act="quit">Tillbaka till I dag</button>';
+}
+function passRow(x){
+  const on = !!doneMap()[x.key], late = x.pd < iso(today());
+  return '<div class="task"><span class="box"' + (on ? ' style="background:var(--kid)"' : "") + ">" + (on ? "✓" : "") + '</span><span class="grow"><span class="t"' +
+    (on ? ' style="text-decoration:line-through;color:var(--muted)"' : "") + ">" + esc(x.label) + '</span><br><span class="s">Högst ' + x.h.plan.min + " minuter. " + esc(x.h.goal || "Prov") + " " + esc(nice(parse(x.due))) + "." +
+    (late && !on ? " Flyttat från en tidigare dag." : "") + "</span></span>" +
+    (on ? "" : '<button class="btn" data-act="study" data-id="' + esc(x.h.id) + '" data-k="' + x.pass + '">Starta</button>') + "</div>";
+}
+/* ---------- Spelbanor ---------- */
+let M = null;
+function gameState(id){ const k = st.game[st.kid] || (st.game[st.kid] = {}); return k[id] || (k[id] = { stars: {}, mis: {} }); }
+const starTxt = s => "★".repeat(s || 0) + "☆".repeat(3 - (s || 0));
+function gameDone(d){ const g = gameState(d.id); return d.levels.every((l, i) => g.stars[i]) && !!g.stars.boss && d.missions.every((m, i) => g.mis[i]); }
+function gameCard(d){
+  const g = gameState(d.id), max = d.levels.length * 3, tot = d.levels.reduce((n, l, i) => n + (g.stars[i] || 0), 0), open = d.levels.every((l, i) => g.stars[i]);
+  const md = d.missions.filter((m, i) => g.mis[i]).length;
+  let h = '<div class="deck arcade"><div><h2>' + esc(d.title) + '</h2><p class="sub">★ ' + tot + " av " + max + '. Välj vilken bana du vill. Alla rätt på en bana ger ett bonusspel!</p><div class="bar rainbow"><i style="width:' + Math.round(tot / max * 100) + '%"></i></div></div><div class="levels">';
+  d.levels.forEach((l, i) => { const s = g.stars[i] || 0;
+    h += '<button class="lvl' + (s ? " won" : "") + '" data-act="level" data-id="' + d.id + '" data-n="' + i + '"><span class="n">' + (s ? "✓" : i + 1) + '</span><span class="t">' + esc(l.name) + '</span><span class="sr">' + starTxt(s) + "</span></button>"; });
+  h += '<button class="lvl boss' + (g.stars.boss ? " won" : "") + '" data-act="level" data-id="' + d.id + '" data-n="boss"' + (open ? "" : " disabled") + '><span class="n">' + (g.stars.boss ? "✓" : "B") + '</span><span class="t">' + (open ? "BOSSEN: 12 blandade frågor" : "BOSSEN är låst. Ta en stjärna på varje bana.") + '</span><span class="sr">' + starTxt(g.stars.boss) + "</span></button></div>";
+  h += '<button class="btn mis" data-act="missions" data-id="' + d.id + '">Förklara-uppdrag: ' + md + " av " + d.missions.length + " gjorda</button>";
+  h += gameDone(d) ? '<button class="btn gold" data-act="diploma" data-id="' + d.id + '">Hämta ditt diplom!</button>' : '<p class="sub">Diplomet väntar när alla banor, bossen och alla uppdrag är gjorda.</p>';
+  if (d.note) h += '<p class="sub">' + esc(d.note) + "</p>";
+  const sm = deckSummary(d); if (sm) h += guideHtml(sm, false);
+  return h + "</div>";
+}
+function startLevel(id, n){
+  const d = DATA.decks.find(x => x.id === id); if (!d) return;
+  const boss = n === "boss", all = [].concat(...d.levels.map(l => l.quiz));
+  const items = boss ? shuffle(all).slice(0, 12) : d.levels[Number(n)].quiz;
+  const lv = boss ? null : d.levels[Number(n)];
+  S = { deck: { subject: d.title, title: boss ? "Bossen" : "bana " + (Number(n) + 1) + ", " + lv.name, quiz: true, guide: lv && lv.sum ? { title: "Läs först: " + lv.name, sections: [["", lv.sum]] } : null }, mode: "quiz",
+        queue: shuffle(items.map(x => ({ q: x.q, a: x.a, o: x.o, w: x.w, f: x.f, c: x.c, oc: x.oc }))), i: 0, right: 0, tries: 0, shown: false, fb: null, opts: null,
+        game: { id, n: boss ? "boss" : Number(n), miss: 0, combo: 0, stars: 0, last: d.levels.length - 1 } };
+  tab = "ova"; M = null;
+}
+function finishGame(){
+  const g = S.game, boss = g.n === "boss", s = boss ? (g.miss <= 1 ? 3 : g.miss <= 3 ? 2 : 1) : (g.miss === 0 ? 3 : g.miss === 1 ? 2 : 1), gs = gameState(g.id);
+  g.stars = s; g.best = (gs.stars[g.n] || 0) < s;
+  if (g.best) { pts((s - (gs.stars[g.n] || 0)) * 3); gs.stars[g.n] = s; }
+  save();
+}
+function gameSummary(){
+  const g = S.game, d = DATA.decks.find(x => x.id === g.id), msg = g.stars === 3 ? "Alla rätt på första försöket!" : g.stars === 2 ? "Nästan felfritt. En gång till ger tre stjärnor." : "Du tog dig i mål. Spela igen och ta fler stjärnor.";
+  let h = '<div class="done win"><p class="bigstar">' + starTxt(g.stars) + "</p><h2>" + (g.n === "boss" ? "Bossen är besegrad!" : "Banan är klar!") + "</h2><p>" + msg + (g.best ? " Nytt rekord." : "") + '</p></div><div class="row">';
+  if (g.stars === 3) h += '<button class="btn gold" data-act="bonus">Spela bonusspelet, 2 minuter</button>';
+  if (gameDone(d)) h += '<button class="btn gold" data-act="diploma" data-id="' + g.id + '">Hämta ditt diplom!</button>';
+  if (g.n !== "boss" && g.n < g.last) h += '<button class="btn" data-act="level" data-id="' + g.id + '" data-n="' + (g.n + 1) + '">Nästa bana</button>';
+  h += '<button class="btn ghost" data-act="level" data-id="' + g.id + '" data-n="' + g.n + '">Spela igen</button><button class="btn plain" data-act="quit">Till banorna</button></div>';
+  return h;
+}
+/* ---------- Diplom ---------- */
+let D = null;
+function sealSvg(){
+  let p = "", s = "";
+  for (let i = 0; i < 48; i++) { const r = i % 2 ? 44 : 50, a = i * Math.PI / 24; p += (50 + r * Math.cos(a)).toFixed(1) + "," + (50 + r * Math.sin(a)).toFixed(1) + " "; }
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 22, a = -Math.PI / 2 + i * Math.PI / 5; s += (50 + r * Math.cos(a)).toFixed(1) + "," + (50 + r * Math.sin(a)).toFixed(1) + " "; }
+  return '<svg class="seal" viewBox="0 0 100 140" role="img" aria-label="Sigill"><path d="M34 82 L24 136 L40 124 L50 138 L50 86 Z" fill="#C8372D"/><path d="M66 82 L76 136 L60 124 L50 138 L50 86 Z" fill="#A82A22"/><polygon points="' + p +
+    '" fill="#F5B301"/><circle cx="50" cy="50" r="36" fill="none" stroke="#FFF6D6" stroke-width="2"/><polygon points="' + s + '" fill="#FFF6D6"/></svg>';
+}
+function viewDiploma(){
+  const d = DATA.decks.find(x => x.id === D), g = gameState(d.id), t = today();
+  const tot = d.levels.reduce((n, l, i) => n + (g.stars[i] || 0), 0) + (g.stars.boss || 0);
+  return '<div class="top"><div><h2>Ditt diplom</h2></div><button class="btn plain" data-act="dback">Till banorna</button></div><div class="diploma"><p class="dk">Diplom</p><p class="dn">' + esc(DATA.kids[st.kid].name) +
+    '</p><p>har genomfört kursen</p><p class="dc">' + esc(d.title) + "</p><p>" + esc(d.diploma || "") + '</p><p class="dg">' + esc(d.cheer || "Du är superduktig, och nu är du förberedd för provet!") + "</p>" + sealSvg() +
+    '<p class="dd">' + t.getDate() + " " + MON[t.getMonth()] + " " + t.getFullYear() + " · " + tot + " stjärnor</p></div>";
+}
+/* ---------- Bonusspel: Tegelstuds ---------- */
+let B = null;
+function stopBonus(){ if (B && B.raf && typeof cancelAnimationFrame === "function") cancelAnimationFrame(B.raf); B = null; }
+function viewBonus(){
+  const best = (gameState("_bonus").best) || 0;
+  let h = '<div class="top"><div><h2>Bonusspel: Tegelstuds</h2></div><button class="btn plain" data-act="bquit">Avsluta</button></div>';
+  if (B.over) return h + '<div class="done win"><p class="bigstar">' + B.score + '</p><h2>Tiden är slut!</h2><p>Du fick ' + B.score + " poäng. Ditt rekord är " + best + '.</p></div><button class="btn" data-act="bquit">Till banorna</button>';
+  return h + '<div class="timer"><b id="bclock">2:00</b><span id="bscore">Dra fingret över spelet för att flytta plattan.</span></div><canvas id="bonus" class="bonus"></canvas>';
+}
+function finishBonus(){ const g = gameState("_bonus"); if (!(g.best >= B.score)) g.best = B.score; B.over = true; save(); render(); }
+function runBonus(){
+  const cv = document.getElementById("bonus"); if (!cv || !cv.getContext || B.running) return;
+  B.running = true;
+  const W = cv.clientWidth || 320, H = Math.round(Math.min(460, W * 1.15)), dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
+  const c = cv.getContext("2d"); c.scale(dpr, dpr);
+  const colors = ["#FF5D5D", "#FFB02E", "#FFE14D", "#4CD97B", "#39B8FF", "#B07CFF"];
+  const pad = { w: W * 0.26, h: 12, x: W / 2 }, ball = { x: W / 2, y: H - 60, vx: 0, vy: 0, r: 8 }, py = H - 28;
+  const clock = document.getElementById("bclock"), score = document.getElementById("bscore");
+  let bricks = [], speed = 250, last = performance.now();
+  const wave = () => { bricks = []; const cols = 7, rows = 5, bw = (W - 16) / cols; for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) bricks.push({ x: 8 + i * bw, y: 36 + r * 26, w: bw - 6, h: 20, col: colors[r % colors.length] }); };
+  const serve = () => { ball.x = pad.x; ball.y = py - 30; const a = (-60 - Math.random() * 60) * Math.PI / 180; ball.vx = Math.cos(a) * speed; ball.vy = Math.sin(a) * speed; };
+  const move = e => { const r = cv.getBoundingClientRect(); pad.x = Math.max(pad.w / 2, Math.min(W - pad.w / 2, e.clientX - r.left)); e.preventDefault(); };
+  cv.addEventListener("pointermove", move); cv.addEventListener("pointerdown", move);
+  wave(); serve(); B.end = Date.now() + 120000;
+  const step = now => {
+    if (!B || B.over || !document.body.contains(cv)) return;
+    const dt = Math.min(0.033, (now - last) / 1000); last = now;
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+    if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
+    if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); }
+    if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
+    if (ball.vy > 0 && ball.y + ball.r >= py && ball.y + ball.r <= py + pad.h + 12 && Math.abs(ball.x - pad.x) <= pad.w / 2 + ball.r) {
+      const a = (-90 + (ball.x - pad.x) / (pad.w / 2) * 60) * Math.PI / 180; ball.vx = Math.cos(a) * speed; ball.vy = Math.sin(a) * speed; ball.y = py - ball.r; }
+    if (ball.y > H + 20) serve();
+    for (let i = 0; i < bricks.length; i++) { const k = bricks[i];
+      if (ball.x + ball.r > k.x && ball.x - ball.r < k.x + k.w && ball.y + ball.r > k.y && ball.y - ball.r < k.y + k.h) { bricks.splice(i, 1); ball.vy = -ball.vy; B.score += 10; break; } }
+    if (!bricks.length) { speed = Math.min(420, speed + 30); B.score += 50; wave(); }
+    c.fillStyle = "#101533"; c.fillRect(0, 0, W, H);
+    bricks.forEach(k => { c.fillStyle = k.col; c.fillRect(k.x, k.y, k.w, k.h); });
+    c.fillStyle = "#FFFFFF"; c.beginPath(); c.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#39B8FF"; c.fillRect(pad.x - pad.w / 2, py, pad.w, pad.h);
+    const s = Math.ceil(Math.max(0, B.end - Date.now()) / 1000);
+    if (clock) clock.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    if (score) score.textContent = B.score + " poäng";
+    if (s <= 0) { finishBonus(); return; }
+    B.raf = requestAnimationFrame(step);
+  };
+  B.raf = requestAnimationFrame(step);
+}
+function viewMissions(){
+  const d = DATA.decks.find(x => x.id === M.id), g = gameState(d.id), lab = { 3: "Kan", 2: "Nästan", 1: "Öva mer" };
+  let h = '<div class="top"><div><h2>Förklara-uppdrag</h2></div><button class="btn plain" data-act="mback">' + (M.i == null ? "Till banorna" : "Till uppdragen") + "</button></div>";
+  if (M.i == null) {
+    h += '<p style="color:var(--muted)">Provet handlar om att förklara och jämföra. Säg svaret högt, gärna för en vuxen. Titta sedan på stödorden.</p><div class="list">';
+    d.missions.forEach((m, i) => { h += '<button class="task" data-act="mission" data-n="' + i + '"><span class="box"' + (g.mis[i] === 3 ? ' style="background:var(--kid)"' : "") + ">" + (g.mis[i] === 3 ? "✓" : i + 1) +
+      '</span><span class="grow"><span class="t">Uppdrag ' + (i + 1) + "</span>" + (g.mis[i] ? ' <span class="chip">' + lab[g.mis[i]] + "</span>" : "") + '<br><span class="s">' + esc(m.q.length > 70 ? m.q.slice(0, 68) + "…" : m.q) + "</span></span></button>"; });
+    return h + "</div>";
+  }
+  const m = d.missions[M.i];
+  h += '<div class="card"><span class="q long">' + esc(m.q) + "</span></div>";
+  if (!M.shown) return h + '<p style="color:var(--muted)">Börja ur minnet. Säg vad du tror, med egna ord.</p><button class="btn" data-act="mshow">Visa stödord</button>';
+  h += '<div class="why"><b>Stödord</b><ul style="margin:6px 0 0;padding-left:20px">' + m.k.map(k => "<li>" + esc(k) + "</li>").join("") + '</ul></div><p style="color:var(--muted)">Hur gick det?</p><div class="row">' +
+    '<button class="btn" data-act="rate" data-v="3">Jag kunde det</button><button class="btn ghost" data-act="rate" data-v="2">Nästan</button><button class="btn ghost" data-act="rate" data-v="1">Öva mer</button></div>';
+  return h;
+}
+/* ---------- Grej of the Day ---------- */
+let G = null;
+const GOAL = 3;
+function gotdState(){
+  const s = st.gotd[st.kid] || (st.gotd[st.kid] = { pass: {} });
+  Object.keys(s.pass).forEach(k => { if (/^\d+$/.test(k)) { const g = DATA.gotd[Number(k)]; if (g && !s.pass[g.id]) s.pass[g.id] = s.pass[k]; delete s.pass[k]; } });
+  const pre = (DATA.gotdPre || {})[st.kid] || {};
+  Object.keys(pre).forEach(id => { if (!s.pass[id]) s.pass[id] = pre[id]; });
+  return s;
+}
+function gotdCred(g){
+  const c = g.cred || { kind: "egen" };
+  return '<p class="cred">' + (c.kind === "material" ? "Bygger på material av " + esc(c.by) + ". Omskrivet till Veckokollens form."
+    : c.kind === "amne" ? "Ämne och idé: " + esc(c.by) + ". Text och frågor: Veckokollen." : "Text och frågor: Veckokollen.") + (c.src ? " Källa: " + esc(c.src) + "." : "") + "</p>";
+}
+function gotdNext(){ const p = gotdState().pass; for (let i = 0; i < DATA.gotd.length; i++) if (!p[DATA.gotd[i].id]) return i; return -1; }
+function gotdToday(){ const p = gotdState().pass, d = iso(today()); return Object.keys(p).some(k => p[k] === d); }
+function gotdWeek(){ const t = today(), from = iso(addDays(t, -((wd(t) + 2) % 7))), p = gotdState().pass; return Object.keys(p).filter(k => p[k] >= from).length; }
+const GOTD_ABOUT = '<details class="about"><summary>Vad är Grej of the Day?</summary>' +
+  '<p>Grej of the Day, förkortat GOTD, är en idé från läraren Micke Hermansson i Umeå. Tanken är att du lär dig en ny sak om världen varje dag, på bara några minuter.</p>' +
+  '<p><b>Så är det tänkt</b></p><ol>' +
+  '<li><b>Ledtråden kommer först.</b> Helst dagen innan. Då hinner du bli nyfiken och gissa.</li>' +
+  '<li><b>Grejen är kort.</b> Några få fakta som går att komma ihåg, i stället för en lång text.</li>' +
+  '<li><b>Stödord.</b> Skriv eller säg några ord om det viktigaste. En liten bild funkar också.</li>' +
+  '<li><b>Berätta hemma.</b> När du förklarar för någon annan fastnar det hos dig själv.</li>' +
+  '<li><b>Repetera.</b> Sidan ställer en minnesfråga efter ett par dagar, och en gång till ungefär en vecka senare.</li>' +
+  '<li><b>Leta kopplingar.</b> Var på kartan hör grejen hemma? Hänger den ihop med något du redan kan?</li></ol>' +
+  '<p><b>Varför små bitar?</b> Tanken är att man minns bäst det man är nyfiken på, det som kommer i lagom stora bitar och det man får använda flera gånger. Efter ett år med några grejer i veckan kan du över hundra saker om världen.</p>' +
+  '<p>Under varje grej står vem som har kommit på ämnet eller gjort materialet.</p></details>';
+/* ---------- Minnesfrågor: repetition efter 2 dagar och efter ungefär en vecka ---------- */
+function gotdDue(){
+  const s = gotdState(), t = today(), d = iso(t); s.rev = s.rev || {};
+  const days = a => Math.round((t - parse(a)) / 864e5);
+  for (let i = 0; i < DATA.gotd.length; i++) { const g = DATA.gotd[i], p = s.pass[g.id]; if (!p) continue;
+    const r = s.rev[g.id] || { n: 0, last: null };
+    if (r.last === d || r.n >= 2) continue;
+    if ((r.n === 0 && days(p) >= 2) || (r.n === 1 && days(r.last) >= 5)) return i; }
+  return -1;
+}
+function startGotdRev(){
+  const i = gotdDue(); if (i < 0) return;
+  const g = DATA.gotd[i], x = g.quiz[Math.floor(Math.random() * g.quiz.length)];
+  S = { deck: { subject: "Grej of the Day", title: "minnesfråga", quiz: true }, mode: "quiz", queue: [{ q: x.q, a: x.a, o: x.o, w: x.w }], i: 0, right: 0, tries: 0, shown: false, fb: null, opts: null, wrong: [], rev: { i, done: false, ok: false } };
+  G = null; tab = "ova";
+}
+function finishRev(){
+  const s = gotdState(), g = DATA.gotd[S.rev.i], r = s.rev[g.id] || (s.rev[g.id] = { n: 0, last: null });
+  S.rev.done = true; S.rev.ok = S.right >= 1; r.last = iso(today());
+  if (S.rev.ok) { r.n++; pts(3); }
+  save();
+}
+function revSummary(){
+  const g = DATA.gotd[S.rev.i];
+  return (S.rev.ok ? '<div class="done win"><p class="bigstar">★</p><h2>Du mindes!</h2><p>Frågan kom från grejen om ' + esc(g.t) + ". Den sitter.</p></div>"
+    : '<div class="gate"><h2>Den tar vi igen</h2><p>Frågan kom från grejen om ' + esc(g.t) + ". Du får en ny minnesfråga i morgon.</p></div>") +
+    '<div class="row"><button class="btn ghost" data-act="glesson" data-n="' + S.rev.i + '">Läs grejen igen</button><button class="btn" data-act="quit">Klar</button></div>';
+}
+function gotdCard(){
+  const h = gotdCardInner(); if (!h) return "";
+  const rev = gotdDue() >= 0 ? '<div class="clue"><b>Minns du?</b>En minnesfråga väntar, om en grej du gjorde för några dagar sedan.</div><button class="btn mis" data-act="grev">Svara på minnesfrågan</button>' : "";
+  return h.slice(0, -6) + rev + GOTD_ABOUT + "</div>";
+}
+function gotdCardInner(){
+  if (!DATA.gotd || !DATA.gotd.length) return "";
+  const n = gotdWeek(), nx = gotdNext(), done = gotdToday();
+  let h = '<div class="deck gotd"><div><h2>Grej of the Day</h2><p class="sub">' + Math.min(n, GOAL) + " av " + GOAL + ' godkända den här veckan. Tre godkända ger Pringles på fredag!</p><div class="bar"><i style="width:' + Math.min(100, Math.round(n / GOAL * 100)) + '%"></i></div></div>';
+  if (n >= GOAL) h += '<p class="prize">Tre godkända! Pringles på fredag. Visa den här rutan för en vuxen.</p>';
+  if (nx < 0) return h + '<p class="sub">Du har gjort alla grejer som finns. Fler är på väg!</p></div>';
+  if (done) return h + '<p class="sub">Dagens grej är klar. Kom tillbaka i morgon!</p><div class="clue"><b>Ledtråd till nästa grej</b>' + esc(DATA.gotd[nx].clue) + "</div></div>";
+  return h + '<div class="clue"><b>Dagens ledtråd</b>' + esc(DATA.gotd[nx].clue) + '</div><button class="btn gold" data-act="glesson" data-n="' + nx + '">Avslöja dagens grej</button></div>';
+}
+function viewGotd(){
+  const g = DATA.gotd[G.i];
+  return '<div class="top"><div><h2>Grej of the Day</h2></div><button class="btn plain" data-act="gback">Tillbaka</button></div><div class="deck gotd"><p class="sub">Dagens grej är</p><h2 class="reveal">' + esc(g.t) + '</h2><ul class="gfacts">' +
+    g.facts.map(f => "<li>" + esc(f) + "</li>").join("") + "</ul>" + gotdCred(g) + '</div><p style="color:var(--muted)">Läs i lugn och ro. Sedan kommer fyra frågor. Minst tre rätt på första försöket ger godkänt.</p><button class="btn" data-act="gquiz">Jag har läst. Till frågorna!</button>';
+}
+function startGotdQuiz(){
+  const g = DATA.gotd[G.i];
+  S = { deck: { subject: "Grej of the Day", title: g.t, quiz: true }, mode: "quiz", queue: shuffle(g.quiz.map(x => ({ q: x.q, a: x.a, o: x.o, w: x.w }))), i: 0, right: 0, tries: 0, shown: false, fb: null, opts: null, wrong: [], gotd: { i: G.i, done: false, ok: false } };
+  G = null; tab = "ova";
+}
+function finishGotd(){
+  const g = S.gotd, need = S.queue.length - 1, p = gotdState().pass;
+  g.done = true; g.ok = S.right >= need;
+  const id = DATA.gotd[g.i].id;
+  if (g.ok && !p[id]) { p[id] = iso(today()); pts(10); doneMap()["g:" + iso(today())] = iso(today()); syncDay(); }
+  save();
+}
+function gotdSummary(){
+  const g = S.gotd, tot = S.queue.length, n = gotdWeek(), nx = gotdNext();
+  if (!g.ok) return '<div class="gate"><h2>Nästan!</h2><p>' + S.right + " av " + tot + " rätt på första försöket. Det behövs minst " + (tot - 1) + '. Läs en gång till och försök igen.</p></div><div class="row"><button class="btn" data-act="glesson" data-n="' + g.i + '">Läs igen</button><button class="btn plain" data-act="quit">Tillbaka</button></div>';
+  return '<div class="done win"><p class="bigstar">★</p><h2>Godkänd grej!</h2><p>' + S.right + " av " + tot + " rätt på första försöket. " + Math.min(n, GOAL) + " av " + GOAL + " den här veckan." +
+    (n >= GOAL ? " Pringles på fredag!" : "") + "</p></div>" + (nx >= 0 ? '<div class="clue"><b>Ledtråd till nästa grej</b>' + esc(DATA.gotd[nx].clue) + "</div>" : "") +
+    '<p style="color:var(--muted)">Berätta för någon hemma vad du lärde dig. Då fastnar det bättre.</p><button class="btn" data-act="quit">Klar</button>';
+}
+function viewOva(){
+  if (B) return viewBonus();
+  if (G) return viewGotd();
+  if (D) return viewDiploma();
+  if (M) return viewMissions();
+  if (S) return viewSession();
+  const decks = DATA.decks.filter(d => d.who.includes(st.kid) && !d.hidden).sort((a, b) => (b.game ? 1 : 0) - (a.game ? 1 : 0));
+  let h = header() + gotdCard() + '<div class="sec"><h3>Välj vad du vill öva på</h3>';
+  decks.forEach(d => {
+    if (d.game) { h += gameCard(d); return; }
+    h += '<div class="deck"><div><h2>' + esc(d.subject + ": " + d.title) + "</h2>" + (d.cards || d.quiz ? '<p class="s" style="color:var(--muted)">' + (d.cards ? d.cards.length + " ord" : d.quiz.length + " frågor") + exChip(d) + "</p>" : "") + '</div><div class="row">';
+    if (d.math) h += '<button class="btn" data-act="start" data-id="' + d.id + '" data-mode="skriv">Starta 10 uppgifter</button>';
+    else if (d.quiz) h += '<button class="btn" data-act="start" data-id="' + d.id + '" data-mode="quiz">Starta quiz</button>';
+    else h += '<button class="btn" data-act="start" data-id="' + d.id + '" data-mode="kort">Vändkort</button>' +
+              '<button class="btn ghost" data-act="start" data-id="' + d.id + '" data-mode="skriv">Skriv svaret</button>' +
+              '<button class="btn ghost" data-act="start" data-id="' + d.id + '" data-mode="quiz">Quiz</button>';
+    h += "</div></div>";
+  });
+  return h + "</div>";
+}
+function mathItems(kind){
+  const out = [], r = (a, b) => a + Math.floor(Math.random()*(b - a + 1));
+  for (let i = 0; i < 10; i++) {
+    if (kind === "ganger") { const a = r(2,12), b = r(2,12); out.push(Math.random() < .5 ? { q: a + " · " + b, a: String(a*b) } : { q: (a*b) + " / " + a, a: String(b) }); }
+    else { const p = [10,20,25,50,75][r(0,4)], base = r(1,20)*20; out.push({ q: p + " % av " + base, a: String(base*p/100) }); }
+  }
+  return out;
+}
+function startSession(id, mode, flip){
+  const d = DATA.decks.find(x => x.id === id); if (!d) return;
+  const items = d.math ? mathItems(d.math) : d.quiz ? shuffle(d.quiz).map(x => ({ q: x.q, a: x.a, o: x.o, w: x.w, f: x.f })) : shuffle(d.cards).map(c => flip ? { q: c[1].split("/")[0], a: c[0] } : { q: c[0], a: c[1], w: c[2], h: c[3] });
+  S = { deck: d, mode, flip: !!flip, queue: items, i: 0, right: 0, tries: 0, shown: false, fb: null, opts: null };
+  tab = "ova";
+}
+const norm = s => String(s).toLowerCase().trim().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’`´]/g, "'").replace(/\s+/g, " ");
+function lev1(a, b){ if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, e = 0;
+  while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++e > 1) return false; if (a.length > b.length) i++; else if (a.length < b.length) j++; else { i++; j++; } }
+  return e + (a.length - i) + (b.length - j) <= 1; }
+function nearMsg(given, answer){ const g = norm(given), strip = s => norm(s).replace(/[-\s]/g, ""), alts = answer.split("/");
+  if (alts.some(a => strip(a) === strip(g))) return "Nästan! Bokstäverna stämmer. Kolla bindestreck och mellanslag.";
+  if (alts.some(a => lev1(norm(a), g))) return "Nära! En bokstav är fel eller saknas.";
+  return ""; }
+function deckSummary(d){
+  return d && d.levels && d.levels.some(l => l.sum) ? { title: "Sammanfattning av hela kapitlet", closed: true, sections: d.levels.filter(l => l.sum).map(l => [l.name, l.sum]) } : null; }
+function guideHtml(g, open){
+  return '<details class="guide"' + (open && !g.closed ? " open" : "") + '><summary>' + esc(g.title || "Fusklapp") + "</summary>" +
+    (g.sections ? g.sections.map(s => (s[0] ? '<p class="gh">' + esc(s[0]) + "</p>" : "") + "<ul>" + s[1].map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>").join("") : "") +
+    (g.steps ? "<ol>" + g.steps.map(s => "<li>" + esc(s) + "</li>").join("") + "</ol>" : "") +
+    (g.blocks ? g.blocks.map(b => '<p class="gh">' + esc(b[0]) + '</p><div class="chips">' + b[1].map(c => "<span><b>" + esc(c[0]) + "</b> " + esc(c[1]) + "</span>").join("") + "</div>").join("") : "") +
+    (g.traps ? '<p class="gh">Stavfällor</p><ul>' + g.traps.map(s => "<li>" + esc(s) + "</li>").join("") + "</ul>" : "") + "</details>"; }
+function isRight(given, answer){ return answer.split("/").some(a => norm(a) === norm(given)); }
+function viewSession(){
+  const d = S.deck;
+  let h = '<div class="top"><div><h2>' + esc(d.subject + ": " + d.title) + '</h2></div><button class="btn plain" data-act="quit">Avsluta</button></div>';
+  if (S.rev && S.i >= S.queue.length) return h + revSummary();
+  if (S.gotd && S.i >= S.queue.length) return h + gotdSummary();
+  if (S.game && S.i >= S.queue.length) return h + gameSummary();
+  if (S.study && (S.study.done || S.i >= S.queue.length)) return h + studySummary();
+  if (S.i >= S.queue.length) {
+    return h + '<div class="done"><h2>Bra jobbat!</h2><p>' + S.right + " rätt på " + S.tries + ' försök. Du fick ★ ' + S.right + '.</p></div>' +
+      '<div class="row"><button class="btn" data-act="start" data-id="' + d.id + '" data-mode="' + S.mode + '"' + (S.flip ? ' data-flip="1"' : "") + '>En gång till</button>' +
+      '<button class="btn plain" data-act="quit">Välj något annat</button></div>';
+  }
+  const it = S.queue[S.i];
+  if (S.study) h += '<div class="timer"><b id="clock">' + clockText() + '</b><span>kvar av passet. Blir du klar innan är passet slut.</span><div class="bar"><i id="clockbar" style="width:' + clockPct() + '%"></i></div></div>';
+  h += '<div class="meta"><span>' + (S.i + 1) + " av " + S.queue.length + "</span><span>" + (S.game && S.game.combo >= 2 ? '<b class="combo">🔥 ' + S.game.combo + " i rad</b>" : S.right + " rätt") + "</span></div>" +
+       '<div class="bar" style="margin:0"><i style="width:' + Math.round(S.i / S.queue.length * 100) + '%"></i></div>';
+  if (!d.math && !d.quiz && !d.noflip) h += '<button class="btn plain" data-act="start" data-id="' + d.id + '" data-mode="' + S.mode + '"' + (S.flip ? "" : ' data-flip="1"') + '>Byt håll: ' +
+    esc(S.flip ? d.from + " till " + d.to : d.to + " till " + d.from) + "</button>";
+  if (S.bare && S.i === 0 && !S.tries) h += '<p class="why">Sista passet är som på riktigt: ingen fusklapp och inga ledtrådar. Du klarar det!</p>';
+  if (d.guide) h += guideHtml(d.guide, S.i === 0 && !S.tries);
+  if (S.mode === "kort") {
+    h += '<button class="card" data-act="show"><span class="q' + (it.q.length > 28 ? " long" : "") + '">' + esc(it.q) + "</span>" + (S.shown ? '<span class="a">' + esc(it.a.replace(/\//g, " eller ")) + "</span>" : "<small>Tryck för att vända</small>") + "</button>";
+    if (S.shown) h += '<div class="row"><button class="btn" data-act="knew" data-ok="1">Den kunde jag</button><button class="btn ghost" data-act="knew" data-ok="0">Öva mer på den</button></div>';
+  } else {
+    h += it.c ? '<div class="card clockcard">' + clockSvg(it.c) + '<span class="q long">' + esc(it.q) + "</span></div>"
+      : '<div class="card"><span class="q' + (it.q.length > 28 ? " long" : "") + '">' + esc(it.q) + "</span></div>";
+    if (S.fb) {
+      const ans = esc(it.a.replace(/\//g, " eller ")), why = (it.w ? '<p class="why">' + esc(it.w) + "</p>" : "") + (it.f ? (DATA.kids[st.kid].fold ? '<details class="fact"><summary>Visste du? Tryck för extra fakta</summary>' + esc(it.f) + "</details>" : '<p class="fact"><b>Visste du?</b> ' + esc(it.f) + "</p>") : "");
+      if (S.fb.ok) h += '<p class="fb">' + (S.fb.late ? "Där satt den! Rätt svar: " : "😊 Rätt! Svar: ") + ans + "</p>" + why + '<button class="btn" data-act="next" id="next">Nästa</button>';
+      else if (!S.fb.shown) h += '<p class="fb no">' + (S.fb.near || "Inte riktigt.") + "</p>" + (S.fb.given != null ? '<p class="sub">Du skrev: <b>' + esc(S.fb.given) + "</b></p>" : "") +
+        '<div class="row">' + (S.fb.given != null && !S.fb.again ? '<button class="btn" data-act="again" id="next">Försök igen</button><button class="btn ghost" data-act="facit">Visa facit</button>' : '<button class="btn" data-act="facit" id="next">Visa facit</button>') + "</div>";
+      else h += '<p class="fb no">Rätt svar: ' + ans + "</p>" + (S.fb.given != null ? '<p class="sub">Du skrev: <b>' + esc(S.fb.given) + "</b></p>" : "") + why + '<button class="btn" data-act="next" id="next">Nästa</button>';
+    } else if (S.mode === "quiz") {
+      if (!S.opts) {
+        const pool = it.o ? it.o : shuffle([...new Set(S.queue.filter(x => x.a !== it.a).map(x => x.a))]).slice(0, 3);
+        S.opts = shuffle(pool.concat([it.a]));
+      }
+      const wr = S.wrong || [];
+      if (wr.length) h += '<p class="fb no">Inte riktigt. Prova ett annat svar!</p>';
+      const lab = o => it.oc ? clockSvg(o) : esc(o.split("/")[0]);
+      h += '<div class="opts' + (S.game ? " arc" : "") + (it.oc ? " clk" : "") + '">' + S.opts.map((o, n) => wr.includes(n)
+        ? '<button class="btn bad" disabled' + (it.oc ? ' aria-label="Fel klocka"' : "") + '>✗ ' + lab(o) + "</button>"
+        : '<button class="btn ghost" data-act="pick" data-n="' + n + '"' + (it.oc ? ' aria-label="Klocka ' + (n + 1) + '"' : "") + ">" + lab(o) + "</button>").join("") + "</div>";
+    } else {
+      if (it.h && !S.nohint) h += S.hint === S.i ? '<p class="why"><b>Ledtråd:</b> ' + esc(it.h) + "</p>" : '<button class="btn plain" data-act="hint">Visa ledtråd</button>';
+      h += '<form id="f" class="sec"><label for="answer"><h3>Ditt svar</h3></label><input class="ans" id="answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"' +
+        (d.math ? ' inputmode="numeric"' : "") + '><button class="btn" type="submit">Rätta</button></form>';
+    }
+  }
+  return h;
+}
+function grade(ok, noRequeue){
+  S.tries++; if (S.game) { if (ok) S.game.combo++; else { S.game.miss++; S.game.combo = 0; } }
+  if (ok) { S.right++; pts(1); if (S.study) studyState(S.study.id).ok[S.queue[S.i].idx] = true; } else if (!noRequeue) S.queue.push(S.queue[S.i]);
+  S.fb = { ok }; save();
+}
+
+/* ---------- Flytta framsteg mellan enheter ---------- */
+let X = null;
+function exportCode(){
+  const c = JSON.parse(JSON.stringify(st)), lim = iso(addDays(today(), -35));
+  Object.keys(c.done || {}).forEach(k => Object.keys(c.done[k]).forEach(key => { const m = /^[cr]:(\d{4}-\d{2}-\d{2}):/.exec(key); if (m && m[1] < lim) delete c.done[k][key]; }));
+  const b = U8(JSON.stringify(c)); let bin = ""; for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+  const p = btoa(bin);
+  return "VK1." + p + "." + hex(SHA(U8(p + LOCK.salt))).slice(0, 10);
+}
+function importCode(s){
+  const m = /^VK1\.([A-Za-z0-9+\/=]+)\.([0-9a-f]{10})$/.exec(String(s).replace(/\s+/g, ""));
+  if (!m || hex(SHA(U8(m[1] + LOCK.salt))).slice(0, 10) !== m[2]) return null;
+  try { const bin = atob(m[1]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const o = JSON.parse(new TextDecoder().decode(u)); return o && typeof o === "object" && o.done ? o : null; } catch (e) { return null; }
+}
+function applyImport(o){
+  st = Object.assign({ kid: st.kid, done: {}, points: {}, days: {} }, o);
+  ["par", "read", "study", "game", "gotd"].forEach(k => { st[k] = st[k] || {}; });
+  if (!DATA.kids[st.kid]) st.kid = Object.keys(DATA.kids)[0];
+  save();
+}
+function viewMove(){
+  let h = '<div class="top"><div><h2>Flytta framsteg</h2></div><button class="btn plain" data-act="xclose">Tillbaka</button></div>';
+  if (X.mode === "export") return h + '<p>Det här är koden med alla framsteg på den här enheten, för båda profilerna.</p><textarea class="code" id="xcode" readonly>' + esc(X.code) + '</textarea>' +
+    (X.msg ? '<p class="fb">' + esc(X.msg) + "</p>" : "") + '<div class="row"><button class="btn" data-act="xcopy">Kopiera koden</button></div>' +
+    '<p style="color:var(--muted)">Skicka koden till den nya enheten, till exempel i ett meddelande till dig själv. Öppna Veckokollen där, välj Läs in framsteg och klistra in koden.</p>';
+  if (X.mode === "import") {
+    if (X.pending) return h + '<div class="gate"><h2>Ersätta framstegen här?</h2><p>Allt som är sparat på den här enheten byts mot det som finns i koden. Det går inte att ångra.</p></div><div class="row"><button class="btn" data-act="xconfirm">Ja, läs in</button><button class="btn plain" data-act="xclose">Avbryt</button></div>';
+    return h + '<label for="imp"><h3>Klistra in koden här</h3></label><textarea class="code" id="imp" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>' +
+      (X.msg ? '<p class="fb no">' + esc(X.msg) + "</p>" : "") + '<div class="row"><button class="btn" data-act="xread">Läs in framsteg</button></div>';
+  }
+  if (X.done) h += '<p class="fb">Framstegen är inlästa på den här enheten.</p>';
+  return h + '<p>Flytta poäng, stjärnor, avbockningar och godkända grejer till en annan iPad, telefon eller dator.</p><div class="list">' +
+    '<button class="task" data-act="xexport"><span class="box">1</span><span class="grow"><span class="t">Hämta kod från den här enheten</span><br><span class="s">Gör det här på den gamla enheten.</span></span></button>' +
+    '<button class="task" data-act="ximport"><span class="box">2</span><span class="grow"><span class="t">Läs in framsteg med en kod</span><br><span class="s">Gör det här på den nya enheten.</span></span></button></div>';
+}
+function viewLock(){
+  return '<div class="sec" style="margin-top:12vh"><h1>Veckokollen</h1><p class="date">Skriv koden för att öppna.</p><form id="lock" class="sec"><label for="code"><h3>Kod</h3></label>' +
+    '<input class="ans" id="code" type="password" inputmode="numeric" autocomplete="off" maxlength="12">' + (lockErr ? '<p class="fb no">Fel kod. Försök igen.</p>' : "") +
+    '<button class="btn" type="submit">Öppna</button></form></div>';
+}
+function viewForalder(){
+  if (!PARENT && isParUser() && vkC && vkC.par) PARENT = vkC.par;
+  if (!PARENT) return '<div class="sec"><h1>För föräldrar</h1><p class="date">Den här fliken har en egen kod.</p><form id="plock" class="sec"><label for="pcode"><h3>Föräldrakod</h3></label>' +
+    '<input class="ans" id="pcode" type="password" inputmode="numeric" autocomplete="off" maxlength="12">' + (lockErr ? '<p class="fb no">Fel kod. Försök igen.</p>' : "") +
+    '<button class="btn" type="submit">Öppna</button></form></div>';
+  let h = '<div class="sec"><h1>För föräldrar</h1><p class="date">Frågor att prata om. Bocka av när ni är överens.</p></div><div class="sec"><h3>Att ta upp</h3><div class="list">';
+  h += PARENT.topics.length ? PARENT.topics.map(t => { const k = "p:" + t.id, on = !!st.par[k];
+    return '<button class="task" data-act="ptoggle" data-key="' + k + '" aria-pressed="' + on + '"><span class="box">' + (on ? "✓" : "") + '</span><span class="grow"><span class="t">' + esc(t.title) +
+      '</span><br><span class="s">' + esc(t.text) + '</span><br><span class="chip">' + esc(t.from) + "</span></span></button>"; }).join("") : '<p class="empty">Inget att ta upp just nu.</p>';
+  h += '</div></div><div class="sec"><h3>Bra att ha</h3><div class="list">' + PARENT.info.map(i => '<div class="ev"><span class="grow"><span class="chip">' + esc(i[0]) + "</span><br>" + esc(i[1]) + "</span></div>").join("") + "</div></div>";
+  const ft = ms => ms ? nice(new Date(ms)) + " kl. " + new Date(ms).toTimeString().slice(0, 5).replace(":", ".") : "aldrig";
+  h += '<div class="sec"><h3>Den här enheten</h3><div class="list"><div class="ev"><span class="grow">' +
+    (canStore ? "Sparar framsteg: ja" : "<b>Sparar framsteg: nej.</b> Privat surfning eller blockerad lagring i webbläsaren.") +
+    "<br>Sparat på enheten sedan: " + esc(ft(st.born)) + "<br>Senast sparat: " + esc(ft(st.ts)) + "<br>Öppnad med sparade framsteg: " + (st.opens || 0) + " gånger" +
+    "<br>Visas i: " + (window.top !== window ? "ram (claude.ai)" : "egen flik") + (navigator.standalone ? ", hemskärmsikon" : "") + cloudInfo() + "</span></div></div></div>";
+  return h + '<button class="btn plain" data-act="lock">' + (CLOUD ? "Logga ut på den här enheten" : "Lås sidan på den här enheten") + "</button>";
+}
+function render(){
+  const nav = tabsEl.parentNode;
+  if (!(S && S.study && !S.study.done)) stopTick();
+  if (!DATA) { nav.hidden = true; app.innerHTML = CLOUD ? viewLogin() : viewLock(); const c = document.getElementById(CLOUD ? (hxUser ? "lp" : "lu") : "code"); if (c && !loginBusy && !(CLOUD && !loginMsg)) c.focus({ preventScroll: true }); if (CLOUD) hxStart(); return; }
+  if (isKidUser() && tab === "foralder") tab = "idag";
+  nav.hidden = false;
+  document.body.dataset.kid = st.kid;
+  app.innerHTML = tab === "idag" ? (X ? viewMove() : viewIdag()) : tab === "kalender" ? viewKalender() : tab === "foralder" ? viewForalder() : viewOva();
+  tabsEl.innerHTML = [["idag","I dag"],["kalender","Kalender"],["ova","Öva"],["foralder","Förälder"]].filter(t => !(t[0] === "foralder" && isKidUser())).map(t =>
+    '<button data-act="tab" data-id="' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + "</button>").join("");
+  const a = document.getElementById("answer") || document.getElementById("next") || document.getElementById("pcode"); if (a) a.focus();
+  if (B && !B.over) runBonus();
+  readTick();
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act;
+  if (act === "tab") { tab = b.dataset.id; X = null; M = null; D = null; G = null; stopBonus(); if (tab !== "ova") S = null; if (tab !== "foralder") PARENT = null; lockErr = false; }
+  else if (act === "kid") { if (isKidUser()) return; st.kid = b.dataset.id; S = null; M = null; D = null; G = null; stopBonus(); save(); }
+  else if (act === "toggle") {
+    const m = doneMap(), k = b.dataset.key;
+    if (m[k]) { delete m[k]; pts(-5); } else { m[k] = k[0] === "h" || k[0] === "t" ? iso(today()) : true; pts(5); }
+    syncDay(); save();
+  }
+  else if (act === "week") { const n = Number(b.dataset.n); weekOffset = n === 0 ? 0 : Math.max(0, weekOffset + n); }
+  else if (act === "open") { tab = "ova"; S = null; }
+  else if (act === "start") startSession(b.dataset.id, b.dataset.mode, b.dataset.flip === "1");
+  else if (act === "quit") { if (S && S.study) tab = "idag"; S = null; }
+  else if (act === "level") { D = null; startLevel(b.dataset.id, b.dataset.n); }
+  else if (act === "glesson") { G = { i: Number(b.dataset.n) }; S = null; M = null; D = null; tab = "ova"; }
+  else if (act === "gquiz") startGotdQuiz();
+  else if (act === "grev") startGotdRev();
+  else if (act === "gback") G = null;
+  else if (act === "bonus") { S = null; M = null; D = null; B = { score: 0, over: false, raf: 0, end: 0 }; tab = "ova"; }
+  else if (act === "bquit") stopBonus();
+  else if (act === "diploma") { D = b.dataset.id; S = null; M = null; }
+  else if (act === "dback") D = null;
+  else if (act === "missions") { M = { id: b.dataset.id, i: null, shown: false }; S = null; }
+  else if (act === "mission") { M.i = Number(b.dataset.n); M.shown = false; }
+  else if (act === "mshow") M.shown = true;
+  else if (act === "mback") { if (M.i == null) M = null; else { M.i = null; M.shown = false; } }
+  else if (act === "rate") { const g = gameState(M.id), v = Number(b.dataset.v); if (v === 3 && g.mis[M.i] !== 3) pts(3); g.mis[M.i] = v; M.i = null; M.shown = false; save(); }
+  else if (act === "study") startStudy(b.dataset.id, Number(b.dataset.k));
+  else if (act === "show") S.shown = true;
+  else if (act === "knew") {
+    const ok = b.dataset.ok === "1"; S.tries++;
+    if (ok) { S.right++; pts(1); } else S.queue.push(S.queue[S.i]);
+    S.i++; S.shown = false; save();
+  }
+  else if (act === "pick") {
+    const n = Number(b.dataset.n); S.wrong = S.wrong || [];
+    if (S.opts[n] === S.queue[S.i].a) { if (!S.wrong.length) grade(true); else { S.fb = { ok: true, late: true }; save(); } }
+    else { if (!S.wrong.length) { S.tries++; if (S.game) { S.game.miss++; S.game.combo = 0; } } if (!S.wrong.includes(n)) S.wrong.push(n); }
+  }
+  else if (act === "read") {
+    const m = readMap(), d = iso(today()), old = m[d] || 0, n = Number(b.dataset.n), nu = n === 1 ? (old >= 1 ? 0 : 1) : (old >= 2 ? 1 : 2);
+    if (nu) m[d] = nu; else delete m[d]; pts((nu - old) * 5);
+    if (nu > old && readLeft() === 0) delete st.rt[st.kid];
+    save();
+  }
+  else if (act === "rstart") { st.rt = st.rt || {}; st.rt[st.kid] = { start: Date.now(), date: iso(today()) }; save(); window.scrollTo(0, 0); }
+  else if (act === "rstop") { if (st.rt) delete st.rt[st.kid]; save(); }
+  else if (act === "xopen") X = {};
+  else if (act === "xclose") X = X && (X.mode || X.done) && !X.pending && X.mode ? {} : null;
+  else if (act === "xexport") X = { mode: "export", code: exportCode() };
+  else if (act === "ximport") X = { mode: "import" };
+  else if (act === "xcopy") {
+    const done = m => { if (X && X.mode === "export") { X.msg = m; render(); } };
+    try { navigator.clipboard.writeText(X.code).then(() => done("Koden är kopierad."), () => done("Det gick inte att kopiera automatiskt. Markera texten i rutan och kopiera själv.")); }
+    catch (e) { X.msg = "Det gick inte att kopiera automatiskt. Markera texten i rutan och kopiera själv."; }
+  }
+  else if (act === "xread") { const el = document.getElementById("imp"), o = importCode(el ? el.value : ""); if (o) X = { mode: "import", pending: o }; else X = { mode: "import", msg: "Koden gick inte att läsa. Kontrollera att hela koden kom med." }; }
+  else if (act === "xconfirm") { applyImport(X.pending); X = { done: true }; }
+  else if (act === "ptoggle") { const k = b.dataset.key; if (st.par[k]) delete st.par[k]; else st.par[k] = true; save(); }
+  else if (act === "lock") { if (CLOUD) cloudLogout(true); else { try { localStorage.removeItem(CODEKEY); } catch (x) {} DATA = null; PARENT = null; tab = "idag"; } }
+  else if (act === "facit") S.fb.shown = true;
+  else if (act === "kudos") { st.kudos = st.kudos || {}; st.kudos[b.dataset.id] = 1; save(); }
+  else if (act === "again") { S.fb = null; S.again = true; }
+  else if (act === "hint") S.hint = S.i;
+  else if (act === "next") { S.i++; S.fb = null; S.opts = null; S.wrong = []; if (S.study && S.i >= S.queue.length) finishStudy(false); if (S.game && S.i >= S.queue.length) finishGame(); if (S.gotd && S.i >= S.queue.length && !S.gotd.done) finishGotd(); if (S.rev && S.i >= S.queue.length && !S.rev.done) finishRev(); }
+  render();
+  if (act === "tab" || act === "xopen" || act === "xclose" || act === "xexport" || act === "ximport" || act === "xconfirm" || act === "grev" || act === "glesson" || act === "gquiz" || act === "gback" || act === "bonus" || act === "bquit" || act === "diploma" || act === "dback" || act === "level" || act === "missions" || act === "mission" || act === "mback" || act === "rate" || act === "study" || act === "start" || act === "quit" || act === "open") window.scrollTo(0, 0);
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  const id = e.target.id;
+  if (id === "login") { if (!loginBusy) doLogin(); return; }
+  if (id === "lock") {
+    const c = document.getElementById("code").value.trim(), d = unlock(LOCK.kid, c);
+    if (d) { DATA = d; lockErr = false; if (!DATA.kids[st.kid]) st.kid = Object.keys(DATA.kids)[0]; try { localStorage.setItem(CODEKEY, c); } catch (x) {} } else lockErr = true;
+    render(); return;
+  }
+  if (id === "plock") { const d = unlock(LOCK.par, document.getElementById("pcode").value.trim()); if (d) { PARENT = d; lockErr = false; } else lockErr = true; render(); return; }
+  if (!S || id !== "f") return;
+  const v = document.getElementById("answer").value; if (!v.trim()) return;
+  const it = S.queue[S.i], ok = isRight(v, it.a), again = !!S.again; S.again = false;
+  grade(ok, again); if (!ok) { S.fb.given = v.trim(); S.fb.near = nearMsg(v, it.a); S.fb.again = again; } render();
+});
+
+if (CLOUD) { if (auth && auth.rt && !cloudOpen()) { cloudWait = true;
+    (async () => { try { await freshTok(); if (auth) { await fetchContent(true); if (!cloudOpen()) cloudLogout(false); } } catch (e) { if (auth && e.status !== 0) cloudLogout(false); else if (auth) loginMsg = "Ingen uppkoppling. Försök igen när enheten är online."; }
+      cloudWait = false; if (DATA) cloudSoon(0); render(); })(); } }
+else { try { const c = localStorage.getItem(CODEKEY); if (c) DATA = unlock(LOCK.kid, c); } catch (e) {} }
+if (DATA && !DATA.kids[st.kid]) st.kid = Object.keys(DATA.kids)[0];
+if (hadSaved) { st.opens = (st.opens || 0) + 1; save(); }
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+const resync = () => { if (reloadState()) render(); cloudSoon(200); };
+if (CLOUD) { setInterval(() => { if (!document.hidden) cloudSoon(0); }, 60000); if (DATA) cloudSoon(0); }
+window.addEventListener("storage", e => { if (e.key === KEY) resync(); });
+window.addEventListener("pageshow", resync);
+window.addEventListener("focus", resync);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) resync(); });
+render();
+</script>
+</body>
+</html>
