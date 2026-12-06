@@ -269,6 +269,17 @@ nav button[aria-current="page"]{background:var(--kid-soft);box-shadow:inset 0 -4
   nav button{min-height:46px;font-size:15px}
   body:has(input:focus, textarea:focus) nav{display:none}
 }
+/* Versionsnummer och nyheter */
+.ver{margin:26px 0 8px;padding:12px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+.ver summary{cursor:pointer;font-weight:600;list-style-position:inside}
+.ver summary b{color:var(--ink)}
+.ver h4{margin:14px 0 4px;font-size:15px;color:inherit}
+.ver ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.ver .vtag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--kid,#D6337F);color:#fff;font-size:12px;font-weight:700;vertical-align:1px}
+.vnew{border:3px solid var(--kid,#D6337F);border-radius:18px;padding:14px 16px;margin:10px 0 14px;background:var(--surface)}
+.vnew h2{margin:0 0 2px;font-size:19px}
+.vnew p{margin:0 0 8px;color:var(--muted);font-size:15px}
+.vnew ul{margin:0 0 12px;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 /* Startsida för version 2.0: visas före inloggning, samma innehåll som den gamla länken. */
 #hx-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .hx{position:relative;z-index:1;display:flex;flex-direction:column;gap:18px}
@@ -766,7 +777,7 @@ function viewHello(form){
     '<li data-e="🔁"><b>Nya läxor och schemaändringar</b> kommer in av sig själva. Du behöver inte göra något.</li>' +
     (sa ? '<li data-e="🗑️"><b>Har du kvar den gamla ikonen?</b> Håll fingret på den och välj ”Ta bort”.</li>' : "") +
     '</ul><button class="hx-again" id="hx-again" type="button">Mer fyrverkerier! 🎆</button></section>';
-  return hxBalloons + '<div class="hx" id="hx">' + hero + (sa ? login + nytt : steps + login + nytt) + flow + know + "</div>";
+  return hxBalloons + '<div class="hx" id="hx">' + hero + (sa ? login + nytt : steps + login + nytt) + flow + know + verHtml() + "</div>";
 }
 const hxFx = (() => {
   let cv = null, cx = null, W = 0, H = 0, last = 0, auto = 0, running = false;
@@ -830,6 +841,38 @@ const cloudInfo = () => {
     "<br>Synk: " + (syncInfo.err ? esc(syncInfo.err) : t ? "senast kl. " + t : "väntar");
 };
 
+/* ---------- Version och nyheter ----------
+   Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
+   Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
+const RELEASES = [
+  { v: "2.1", d: "2026-12-06", items: [
+    "Nya läxor, prov och schemaändringar dyker upp av sig själva inom någon minut.",
+    "Du ser bara ditt eget innehåll. Pappa och mamma ser allt.",
+    "Säkrare: inget om familjen finns i själva appen. Allt hämtas först när du har loggat in.",
+    "När du loggar ut försvinner allt innehåll från enheten.",
+    "Versionsnummer och en lista över vad som är nytt."] },
+  { v: "2.0", d: "2026-12-06", items: [
+    "Eget konto. Du loggar in en gång och slipper koden.",
+    "Allt sparas: bockar, poäng och Grej of the Day.",
+    "Samma på alla enheter, och båda föräldrarna ser hur det går.",
+    "Fungerar utan nät. Det du gör skickas när nätet är tillbaka.",
+    "Egen ikon på hemskärmen."] },
+  { v: "1.0", d: "2026-11", items: [
+    "Första versionen: läxor, sysslor, rutiner, kalender, övningsspel och Grej of the Day."] }];
+const VSEEN = "veckokollen-sett-version";
+const relDate = d => { const p = d.split("-").map(Number); return (p[2] ? p[2] + " " : "") + MON[p[1] - 1] + " " + p[0]; };
+const verSeen = () => { try { return localStorage.getItem(VSEEN) === RELEASES[0].v; } catch (e) { return true; } };
+function verHtml(){
+  const r = RELEASES[0];
+  return '<details class="ver"><summary>Veckokollen <b>' + r.v + "</b> · uppdaterad " + relDate(r.d) + (verSeen() ? "" : '<span class="vtag">Nytt</span>') + "</summary>" +
+    RELEASES.map(x => "<h4>Version " + x.v + " · " + relDate(x.d) + "</h4><ul>" + x.items.map(i => "<li>" + esc(i) + "</li>").join("") + "</ul>").join("") + "</details>";
+}
+function verNewHtml(){
+  if (verSeen()) return "";
+  const r = RELEASES[0];
+  return '<div class="vnew"><h2>Veckokollen är uppdaterad till ' + r.v + "</h2><p>" + relDate(r.d) + ". Det här är nytt:</p><ul>" +
+    r.items.map(i => "<li>" + esc(i) + "</li>").join("") + '</ul><button class="btn" data-act="vseen">Okej</button></div>';
+}
 /* ---------- Vyer ---------- */
 function header(){
   const k = DATA.kids, t = today();
@@ -851,6 +894,7 @@ function viewIdag(){
   const it = todaysItems(), m = doneMap(), n = it.all.length, dn = it.all.filter(x => m[x.key]).length;
   const d = iso(today()), ev = eventsOn(today()).filter(e => e.type !== "laxa" && !e.sum), ls = lessons(st.kid, today());
   let h = header();
+  h += verNewHtml();
   h += readTimerHtml();
   h += julHtml(today());
   if (!canStore) h += '<div class="gate"><h2>Det här sparas inte</h2><p>Webbläsaren på den här enheten sparar inte det du bockar av. Visa pappa eller mamma.</p></div>';
@@ -1378,7 +1422,8 @@ function render(){
   if (isKidUser() && tab === "foralder") tab = "idag";
   nav.hidden = false;
   document.body.dataset.kid = st.kid;
-  app.innerHTML = tab === "idag" ? (X ? viewMove() : viewIdag()) : tab === "kalender" ? viewKalender() : tab === "foralder" ? viewForalder() : viewOva();
+  app.innerHTML = (tab === "idag" ? (X ? viewMove() : viewIdag()) : tab === "kalender" ? viewKalender() : tab === "foralder" ? viewForalder() : viewOva()) +
+    (S || G || M || D || X || (B && !B.over) ? "" : verHtml());
   tabsEl.innerHTML = [["idag","I dag"],["kalender","Kalender"],["ova","Öva"],["foralder","Förälder"]].filter(t => !(t[0] === "foralder" && isKidUser())).map(t =>
     '<button data-act="tab" data-id="' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + "</button>").join("");
   const a = document.getElementById("answer") || document.getElementById("next") || document.getElementById("pcode"); if (a) a.focus();
@@ -1448,6 +1493,7 @@ document.addEventListener("click", e => {
   else if (act === "ptoggle") { const k = b.dataset.key; if (st.par[k]) delete st.par[k]; else st.par[k] = true; save(); }
   else if (act === "lock") { if (CLOUD) cloudLogout(true); else { try { localStorage.removeItem(CODEKEY); } catch (x) {} DATA = null; PARENT = null; tab = "idag"; } }
   else if (act === "facit") S.fb.shown = true;
+  else if (act === "vseen") { try { localStorage.setItem(VSEEN, RELEASES[0].v); } catch (x) {} }
   else if (act === "kudos") { st.kudos = st.kudos || {}; st.kudos[b.dataset.id] = 1; save(); }
   else if (act === "again") { S.fb = null; S.again = true; }
   else if (act === "hint") S.hint = S.i;
