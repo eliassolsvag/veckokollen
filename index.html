@@ -269,6 +269,36 @@ nav button[aria-current="page"]{background:var(--kid-soft);box-shadow:inset 0 -4
   nav button{min-height:46px;font-size:15px}
   body:has(input:focus, textarea:focus) nav{display:none}
 }
+/* Spel */
+.sp-tok{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0;display:flex;flex-direction:column;gap:3px}
+.sp-tok.on{border-color:var(--kid);background:var(--kid-soft)}
+.sp-tok b{font-size:18px;font-family:var(--display)} .sp-tok span{font-size:13px;color:var(--muted)}
+.sp-games{display:flex;flex-direction:column;gap:10px}
+.sp-g{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
+.sp-ic{font-size:34px;line-height:1}
+.sp-g .grow{display:flex;flex-direction:column;gap:2px;min-width:0} .sp-g .grow b{font-size:17px} .sp-g .grow span{font-size:13px;color:var(--muted);line-height:1.35}
+.sp-g .grow .sp-rec{color:var(--ink);font-weight:700}
+.sp-btns{display:flex;flex-direction:column;gap:6px} .sp-btns .btn{padding:8px 12px;min-height:40px;font-size:14px;white-space:nowrap}
+.sp-btns .btn[disabled]{opacity:.45}
+.sp-tab{width:100%;border-collapse:collapse;font-size:15px;background:var(--surface);border-radius:14px;overflow:hidden}
+.sp-tab th,.sp-tab td{padding:11px 10px;text-align:right;border-top:1px solid var(--line)} .sp-tab th:first-child{text-align:left}
+.sp-tab thead th{font-size:12px;color:var(--muted);border-top:0;text-transform:uppercase;letter-spacing:.04em}
+.sp-tab tr.lead{background:var(--kid-soft)} .sp-st{color:var(--star);letter-spacing:1px}
+.sp-note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.sp-cta{display:block;width:100%;text-align:left;margin:12px 0;padding:14px 16px;border-radius:16px;border:0;background:var(--kid);color:var(--on-kid);font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.sp-ov{position:fixed;inset:0;z-index:1000;background:#0B1626;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);user-select:none;-webkit-user-select:none}
+.sp-hud{display:flex;align-items:center;gap:12px;padding:10px 14px;color:#fff;font-weight:700}
+.sp-hud b{font-variant-numeric:tabular-nums;font-size:20px;min-width:52px} .sp-hud span{flex:1;font-size:15px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-x{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-size:14px;font-weight:700}
+.sp-stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.sp-ov canvas{touch-action:none;display:block;border-radius:14px}
+.sp-msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(11,22,38,.72);padding:20px}
+.sp-msg.on{display:flex}
+.sp-card{background:var(--surface);color:var(--ink);border-radius:22px;padding:24px 22px;max-width:360px;width:100%;text-align:center}
+.sp-card h2{margin:4px 0 6px;font-family:var(--display)} .sp-card p{margin:6px 0} .sp-big-ic{font-size:44px}
+.sp-pts{font-size:34px;font-weight:800;color:var(--kid);margin:10px 0 2px;font-family:var(--display)} .sp-pb{font-weight:700;color:var(--good)}
+.sp-card .btn{width:100%;margin-top:12px}
+body.sp-on{overflow:hidden}
 .pushl{margin:22px 0 0;padding:0 14px;color:var(--muted);font-size:14px}
 .lnk{background:none;border:0;padding:0;color:var(--kid,#D6337F);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .jscore{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 16px}
@@ -448,7 +478,7 @@ const exChip = x => x.ex ? ' <span class="chip">Exempel</span>' : "";
 const shuffle = a => { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
 
 function doneMap(){ return st.done[st.kid] || (st.done[st.kid] = {}); }
-function pts(n){ st.points[st.kid] = Math.max(0, (st.points[st.kid] || 0) + n); }
+function pts(n){ st.points[st.kid] = Math.max(0, (st.points[st.kid] || 0) + n); plAdd(n); }
 
 const weekNo = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
 const isOff = (date, kid) => { const d = typeof date === "string" ? date : iso(date), k = kid || st.kid; return DATA.events.some(e => e.off && e.from && d >= e.from && d <= e.to && (!e.who || e.who === "alla" || e.who === k)); };
@@ -726,12 +756,12 @@ function cloudOpen(){
   return true;
 }
 function cloudLogout(server){
-  const a = auth; auth = null; putLS(AUTHKEY, null); vkC = null; putLS(CKEY, null); syncMeta = { h: {}, ts: {} }; putLS(SYNCKEY, null);
+  const a = auth; auth = null; putLS(AUTHKEY, null); vkC = null; putLS(CKEY, null); board = null; putLS(BKEY, null); syncMeta = { h: {}, ts: {} }; putLS(SYNCKEY, null);
   DATA = null; PARENT = null; tab = "idag"; S = null; X = null;
   if (server && a && a.at) api("/auth/v1/logout", { method: "POST", token: a.at }).catch(() => {});
 }
 /* Framsteg delas upp i en rad per barn och en rad för föräldrafliken. */
-const SL = ["done", "days", "read", "study", "game", "gotd", "rt"];
+const SL = ["done", "days", "read", "study", "game", "gotd", "rt", "pl", "arc"];
 const meOn = () => !!(isParUser() && vkC && vkC.me && vkC.user === auth.email);
 const myRows = () => isParUser() ? Object.keys(DATA.kids).concat("par", meOn() ? [auth.user] : []) : (auth && auth.kid ? [auth.kid] : []);
 const tblOf = id => meOn() && id === auth.user ? "personal_progress" : "progress";
@@ -752,7 +782,7 @@ function putSlice(id, o){
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 function mergeObj(a, b){ if (!isObj(a) || !isObj(b)) return b === undefined ? a : b; const o = Object.assign({}, a); Object.keys(b).forEach(k => { o[k] = k in a ? mergeObj(a[k], b[k]) : b[k]; }); return o; }
 function mergeSlice(rem, loc){ const o = mergeObj(rem || {}, loc || {}); if ("points" in o) o.points = Math.max(o.points || 0, (rem && rem.points) || 0); return o; }
-const userBusy = () => !!(S || G || M || D || (B && !B.over) || X || (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)));
+const userBusy = () => !!(A || S || G || M || D || (B && !B.over) || X || (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)));
 async function cloudSync(){
   if (!CLOUD || !auth || !auth.rt || !DATA) return;
   if (syncBusy) { syncAgain = true; return; }
@@ -775,6 +805,8 @@ async function cloudSync(){
                     : await api("/rest/v1/" + tb, { method: "POST", prefer: "return=representation", body: [{ id, state }] }).catch(e => { if (e.status === 409) return []; throw e; });
       if (res && res[0]) { syncMeta.h[id] = strHash(JSON.stringify(state)); syncMeta.ts[id] = +res[0].ts; } else syncAgain = true;
     }
+    if (isKidUser()) await pushBoard().catch(() => {});
+    if (tab === "spel") await fetchBoard();
     putLS(SYNCKEY, syncMeta); syncInfo = { at: Date.now(), err: "" };
   } catch (e) { syncInfo.err = e.status === 0 ? "Ingen uppkoppling just nu." : "Synken misslyckades (" + (e.message || "fel") + ")."; }
   finally {
@@ -1031,11 +1063,15 @@ function viewJag(){
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const PUSH_REL = { v: "2.6", d: "2026-12-07", items: [
+const PUSH_REL = { v: "2.7", d: "2026-12-07", items: [
     "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.6", d: "2026-12-07", items: [
+    "Ny flik Spel: varje klar uppgift låser upp en omgång Banracet, Ormen eller Studs. Högst tre omgångar om dagen, högst tre minuter var.",
+    "Veckans topplista visar uppgiftspoäng och spelpoäng för båda. Den som leder när veckan är slut får en stjärna.",
+    "I Banracet kör du mot syskonets bästa varv. Studs går att spela två och två på samma skärm."] },
   { v: "2.5", d: "2026-12-07", items: [
     "Veckans mat: dagens middag och förslag på mellanmål efter skolan syns under I dag och i kalendern."] },
   { v: "2.4", d: "2026-12-07", items: [
@@ -1105,6 +1141,7 @@ function viewIdag(){
   });
   h += '<div class="score"><div><b>' + dn + " av " + n + '</b><span>klart i dag</span><div class="bar"><i style="width:' + (n ? Math.round(dn/n*100) : 0) + '%"></i></div></div>' +
        '<div><b>★ ' + (st.points[st.kid] || 0) + '</b><span>poäng</span></div><div><b>' + streak() + '</b><span>dagar i rad</span></div></div>';
+  h += spCta();
   const gate = it.hw.concat(it.ch), left = gate.filter(x => !m[x.key]);
   if (gate.length && !left.length) h += '<div class="done"><h2>Sysslor och läxor är klara!</h2><p>Ta en bild på det du gjort och skicka den till pappa på sms. Sedan godkänner han skärmtiden.</p>' +
     (dn === n ? "<p>Hela dagens lista är klar. Stjärnklart jobbat!</p>" : "") + "</div>";
@@ -1619,6 +1656,345 @@ function viewForalder(){
     "<br>Visas i: " + (window.top !== window ? "ram (claude.ai)" : "egen flik") + (navigator.standalone ? ", hemskärmsikon" : "") + cloudInfo() + "</span></div></div></div>";
   return h + '<button class="btn plain" data-act="lock">' + (CLOUD ? "Logga ut på den här enheten" : "Lås sidan på den här enheten") + "</button>";
 }
+/* ---------- Spel: varje klar uppgift låser upp en omgång, högst tre om dagen, högst tre minuter per omgång ----------
+   Topplistan delas via tabellen board: en rad per barn med veckans summor, rekord och bästa varvet i Banracet.
+   Föräldrar provspelar. Inget sparas för dem. */
+const SP_MAX = 3, SP_PB = 5;
+const SP_COL = { k1: "#E8502A", k2: "#D6337F" };
+const SPG = {
+  race:  { name: "Banracet", icon: "🏎️", desc: "Tre varv runt banan. Akta oljefläckarna! Du kör mot syskonets bästa varv." },
+  snake: { name: "Ormen", icon: "🐍", desc: "Ät så många äpplen du hinner på två minuter. Svep för att svänga." },
+  pong:  { name: "Studs", icon: "🏓", desc: "Först till 7. Mot datorn, eller två spelare på samma skärm." }
+};
+const monOf = d => iso(addDays(d, -wd(d)));
+/* Barnen ser bara sitt eget innehåll, men topplistan behöver båda namnen. */
+const spKids = () => (DATA.players && DATA.players.length ? DATA.players.map(x => x.id) : Object.keys(DATA.kids));
+const spName = k => ((DATA.players || []).find(x => x.id === k) || {}).name || (DATA.kids[k] || {}).name || k;
+const spReal = () => CLOUD ? isKidUser() : true;
+function spOf(k){ k = k || st.kid; st.arc = st.arc || {}; return st.arc[k] || (st.arc[k] = { day: "", n: 0, wk: {}, best: {} }); }
+function plAdd(n){
+  const d = iso(today()); st.pl = st.pl || {}; const o = st.pl[st.kid] || (st.pl[st.kid] = {});
+  o[d] = Math.max(0, (o[d] || 0) + n);
+  const cut = iso(addDays(today(), -400)); Object.keys(o).forEach(x => { if (x < cut) delete o[x]; });
+}
+function spLeft(){
+  const it = todaysItems(), m = doneMap(), done = it.all.filter(x => m[x.key]).length, a = spOf(), used = a.day === iso(today()) ? a.n : 0;
+  return { done, used, left: Math.max(0, Math.min(done, SP_MAX) - used) };
+}
+function weekSum(k, mon){ const o = (st.pl || {})[k] || {}, m0 = parse(mon); let s = 0; for (let i = 0; i < 7; i++) s += o[iso(addDays(m0, i))] || 0; return s; }
+function boardMine(){
+  const k = st.kid, a = spOf(k), wk = {}, mons = new Set(Object.keys(a.wk || {}));
+  Object.keys((st.pl || {})[k] || {}).forEach(d => mons.add(monOf(parse(d))));
+  [...mons].sort().slice(-104).forEach(w => { wk[w] = { t: weekSum(k, w), g: (a.wk || {})[w] || 0 }; });
+  return { wk, best: a.best || {}, ghost: a.ghost || null };
+}
+const BKEY = "veckokollen-board";
+let board = null;
+if (CLOUD) { try { board = JSON.parse(localStorage.getItem(BKEY)); } catch (e) {} }
+async function fetchBoard(){
+  if (!CLOUD || !auth || !auth.rt) return;
+  try {
+    await freshTok(); if (!auth) return;
+    const rows = (await api("/rest/v1/board?select=id,data,ts")) || [], o = {};
+    rows.forEach(r => { o[r.id] = r.data; });
+    board = { user: auth.email, rows: o }; putLS(BKEY, board);
+    if (tab === "spel" && !A) render();
+  } catch (e) {}
+}
+async function pushBoard(){
+  if (!isKidUser() || !auth.kid || st.kid !== auth.kid) return;
+  const k = auth.kid, data = boardMine(), h = strHash(JSON.stringify(data));
+  if (syncMeta.h["b:" + k] === h) return;
+  const res = await api("/rest/v1/board?id=eq." + k, { method: "PATCH", prefer: "return=representation", body: { data } });
+  if (!res || !res.length) await api("/rest/v1/board", { method: "POST", prefer: "return=minimal", body: [{ id: k, data }] }).catch(e => { if (e.status !== 409) throw e; });
+  syncMeta.h["b:" + k] = h; putLS(SYNCKEY, syncMeta);
+}
+function boardRow(k){
+  if (spReal() && k === st.kid) return boardMine();
+  return board && auth && board.user === auth.email && board.rows ? board.rows[k] || null : null;
+}
+function boardStats(){
+  const kids = spKids(), cur = monOf(today()), rows = {};
+  kids.forEach(k => { rows[k] = boardRow(k) || { wk: {}, best: {} }; });
+  const tot = (k, w) => { const x = (rows[k].wk || {})[w]; return x ? (x.t || 0) + (x.g || 0) : 0; };
+  const weeks = new Set(); kids.forEach(k => Object.keys(rows[k].wk || {}).forEach(w => { if (w < cur) weeks.add(w); }));
+  const stars = {}; kids.forEach(k => { stars[k] = 0; }); let last = null;
+  [...weeks].sort().forEach(w => { const mx = Math.max(...kids.map(k => tot(k, w))); if (mx <= 0) return; const win = kids.filter(k => tot(k, w) === mx); win.forEach(k => { stars[k]++; }); last = { w, win }; });
+  return { kids, rows, cur, stars, last };
+}
+const spSec = s => (Math.round(s * 10) / 10).toFixed(1).replace(".", ",") + " s";
+function spFmt(id, v){ return id === "race" ? spSec(v / 1000) : id === "snake" ? v + " äpplen" : "vann med " + v; }
+function viewSpel(){
+  let h = header();
+  const real = spReal(), L = spLeft(), a = spOf(), b = boardStats();
+  if (real) h += '<div class="sp-tok' + (L.left ? " on" : "") + '"><b>' + (L.left ? "🎮 " + L.left + (L.left === 1 ? " omgång" : " omgångar") + " att spela" : L.used >= SP_MAX ? "Dagens tre omgångar är spelade" : "Klara en uppgift så låser du upp en omgång") +
+    "</b><span>" + L.used + " av " + SP_MAX + " spelade i dag. Varje klar uppgift ger en omgång.</span></div>";
+  else h += '<div class="sp-tok"><b>Provspela</b><span>Som förälder provspelar du. Inget sparas och inga poäng räknas.</span></div>';
+  h += '<div class="sec"><h3>Spelen</h3><div class="sp-games">' + ["race", "snake", "pong"].map(id => {
+    const g = SPG[id], rec = real && (a.best || {})[id] ? spFmt(id, a.best[id]) : "", dis = real && !L.left ? " disabled" : "";
+    return '<div class="sp-g"><div class="sp-ic" aria-hidden="true">' + g.icon + '</div><div class="grow"><b>' + g.name + "</b><span>" + esc(g.desc) + "</span>" + (rec ? '<span class="sp-rec">Ditt rekord: ' + esc(rec) + "</span>" : "") + "</div>" +
+      '<div class="sp-btns">' + (id === "pong" ? '<button class="btn" data-act="spel" data-id="pong" data-mode="solo"' + dis + '>Mot datorn</button><button class="btn ghost" data-act="spel" data-id="pong" data-mode="duo"' + dis + ">Två spelare</button>"
+        : '<button class="btn" data-act="spel" data-id="' + id + '"' + dis + ">Spela</button>") + "</div></div>";
+  }).join("") + "</div></div>";
+  const rows = b.kids.map(k => { const x = (b.rows[k].wk || {})[b.cur] || {}; return { k, t: x.t || 0, g: x.g || 0, s: (x.t || 0) + (x.g || 0) }; }).sort((p, q) => q.s - p.s), top = rows[0].s;
+  h += '<div class="sec"><h3>Veckans topplista · v. ' + weekNo(today()) + '</h3><table class="sp-tab"><thead><tr><th></th><th>Uppgifter</th><th>Spel</th><th>Totalt</th></tr></thead><tbody>' +
+    rows.map(r => { const lead = top > 0 && r.s === top, n = b.stars[r.k];
+      return "<tr" + (lead ? ' class="lead"' : "") + "><th>" + (lead ? "👑 " : "") + esc(spName(r.k)) + (n ? ' <span class="sp-st" title="Veckovinster">' + (n > 5 ? "★×" + n : "★".repeat(n)) + "</span>" : "") +
+        "</th><td>" + r.t + "</td><td>" + r.g + "</td><td><b>" + r.s + "</b></td></tr>"; }).join("") + "</tbody></table>" +
+    '<p class="sp-note">Nollställs på måndag. Den som har flest poäng när veckan är slut får en ★.' +
+    (b.last && b.last.w === monOf(addDays(today(), -7)) ? " Förra veckans vinnare: " + b.last.win.map(k => esc(spName(k))).join(" och ") + " ★" : "") + "</p></div>";
+  const recs = ["race", "snake", "pong"].map(id => { let bk = null, bv = null;
+    b.kids.forEach(k => { const v = ((b.rows[k] || {}).best || {})[id]; if (!v) return; if (bv == null || (id === "race" ? v < bv : v > bv)) { bv = v; bk = k; } });
+    return bk ? "<li><b>" + SPG[id].name + "</b> · " + esc(spFmt(id, bv)) + " · " + esc(spName(bk)) + "</li>" : ""; }).join("");
+  if (recs) h += '<div class="sec"><h3>Rekord</h3><ul class="jlist">' + recs + "</ul></div>";
+  return h;
+}
+function spCta(){
+  if (!spReal()) return "";
+  const L = spLeft(); if (!L.left) return "";
+  return '<button class="sp-cta" data-act="tab" data-id="spel">🎮 ' + L.left + (L.left === 1 ? " spelomgång upplåst" : " spelomgångar upplåsta") + " · Till spelen ➜</button>";
+}
+
+/* ---------- Spelmotorn: helskärm ovanpå appen, så att omritningar av appen inte stör ---------- */
+let A = null;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function spStart(id, mode){
+  if (A) return;
+  if (spReal()) { if (!spLeft().left) return; const a = spOf(), d = iso(today()); if (a.day !== d) { a.day = d; a.n = 0; } a.n++; save(); }
+  const ov = document.createElement("div"); ov.className = "sp-ov"; ov.id = "sp-ov";
+  ov.innerHTML = '<div class="sp-hud"><b id="sp-t">0:00</b><span id="sp-s"></span><button type="button" class="sp-x" data-sp="quit">Avsluta</button></div><div class="sp-stage"><canvas id="sp-c"></canvas></div><div class="sp-msg" id="sp-m"></div>';
+  document.body.appendChild(ov); document.body.classList.add("sp-on");
+  const other = spKids().find(k => k !== st.kid);
+  A = { id, mode: mode || "solo", real: spReal(), kid: st.kid, other, ov, cv: ov.querySelector("canvas"), keys: {}, ptr: new Map(), last: 0, el: 0, cd: 3, state: "cd",
+        col: SP_COL[st.kid] || "#E8502A", ocol: SP_COL[other] || "#2F6FD6", name: spName(st.kid), oname: other ? spName(other) : "Syskon" };
+  A.g = A.cv.getContext("2d");
+  SPX[id].init(A);
+  spResize();
+  const P = e => { const r = A.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / A.s, y: (e.clientY - r.top) / A.s }; };
+  A.cv.addEventListener("pointerdown", e => { e.preventDefault(); try { A.cv.setPointerCapture(e.pointerId); } catch (x) {} const p = P(e); A.ptr.set(e.pointerId, { x: p.x, y: p.y, x0: p.x, y0: p.y }); });
+  A.cv.addEventListener("pointermove", e => { const q = A && A.ptr.get(e.pointerId); if (!q) return; const p = P(e); q.x = p.x; q.y = p.y;
+    if (SPX[A.id].swipe && Math.hypot(q.x - q.x0, q.y - q.y0) > 24) { SPX[A.id].swipe(A, q.x - q.x0, q.y - q.y0); q.x0 = q.x; q.y0 = q.y; } });
+  const up = e => { if (A) A.ptr.delete(e.pointerId); };
+  A.cv.addEventListener("pointerup", up); A.cv.addEventListener("pointercancel", up); A.cv.addEventListener("lostpointercapture", up);
+  requestAnimationFrame(spLoop);
+}
+function spResize(){
+  if (!A) return;
+  const X = SPX[A.id], st0 = A.ov.querySelector(".sp-stage"), aw = st0.clientWidth - 16, ah = st0.clientHeight - 16, s = Math.max(0.2, Math.min(aw / X.W, ah / X.H)), dpr = Math.min(2, window.devicePixelRatio || 1);
+  A.s = s; A.dpr = dpr; A.cv.style.width = Math.round(X.W * s) + "px"; A.cv.style.height = Math.round(X.H * s) + "px";
+  A.cv.width = Math.round(X.W * s * dpr); A.cv.height = Math.round(X.H * s * dpr);
+}
+addEventListener("resize", spResize);
+addEventListener("keydown", e => { if (!A) return; if (/^Arrow/.test(e.key)) e.preventDefault(); A.keys[e.key] = true; if (SPX[A.id].key) SPX[A.id].key(A, e.key); });
+addEventListener("keyup", e => { if (A) A.keys[e.key] = false; });
+document.addEventListener("click", e => { const b = e.target.closest("[data-sp]"); if (!b || !A) return;
+  if (b.dataset.sp === "quit" && A.state !== "end") { A.done = "quit"; if (A.state === "cd") A.state = "run"; }
+  else if (b.dataset.sp === "close") spClose(); });
+function spLoop(ts){
+  if (!A) return;
+  const X = SPX[A.id], dt = A.last ? Math.min(0.05, (ts - A.last) / 1000) : 0; A.last = ts;
+  if (A.state === "cd") { A.cd -= dt; if (A.cd <= 0) A.state = "run"; }
+  else if (A.state === "run") { if (!A.done) { A.el += dt; X.step(A, dt); if (A.el >= X.limit) A.done = A.done || "time"; } if (A.done) spEnd(); }
+  if (!A) return;
+  const g = A.g; g.setTransform(A.s * A.dpr, 0, 0, A.s * A.dpr, 0, 0); X.draw(A, g);
+  if (A.state === "cd") {
+    g.fillStyle = "rgba(10,20,35,.55)"; g.fillRect(0, 0, X.W, X.H);
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "800 120px system-ui, sans-serif"; g.fillText(String(Math.ceil(A.cd)), X.W / 2, X.H / 2 - 30);
+    g.font = "700 22px system-ui, sans-serif"; (A.mode === "duo" && X.hintDuo ? X.hintDuo : X.hint).forEach((t, i) => g.fillText(t, X.W / 2, X.H / 2 + 70 + i * 30));
+  }
+  const left = Math.max(0, X.limit - A.el); document.getElementById("sp-t").textContent = Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0");
+  document.getElementById("sp-s").textContent = X.hud(A);
+  if (A.state !== "end") requestAnimationFrame(spLoop);
+}
+function spEnd(){
+  const X = SPX[A.id], r = X.result(A); A.state = "end";
+  let bonus = 0, pb = false, first = false, gp = 0;
+  if (A.real && A.mode !== "duo") {
+    const a = spOf(A.kid), best = a.best || (a.best = {}), prev = best[A.id];
+    if (r.rec != null && (prev == null || r.better(r.rec, prev))) { best[A.id] = r.rec; if (prev == null) first = true; else { pb = true; bonus = SP_PB; } }
+    if (r.extra) r.extra(a);
+    gp = r.pts + bonus;
+    const w = monOf(today()); a.wk = a.wk || {}; a.wk[w] = (a.wk[w] || 0) + gp;
+    save(); cloudSoon(300);
+  }
+  const left = A.real ? spLeft().left : 0;
+  const m = document.getElementById("sp-m");
+  m.innerHTML = '<div class="sp-card"><div class="sp-big-ic" aria-hidden="true">' + SPG[A.id].icon + "</div><h2>" + esc(r.title) + "</h2><p>" + r.lines.map(esc).join("<br>") + "</p>" +
+    (A.real && A.mode !== "duo" ? '<div class="sp-pts">+' + gp + " spelpoäng</div>" + (pb ? '<p class="sp-pb">Nytt personbästa! +' + SP_PB + " extra</p>" : first ? '<p class="sp-pb">Ditt första rekord!</p>' : "")
+      : A.mode === "duo" ? '<p class="sp-note">Två spelare ger inga poäng.</p>' : '<p class="sp-note">Provspel. Inget sparas.</p>') +
+    (A.real ? '<p class="sp-note">' + (left ? left + (left === 1 ? " omgång kvar i dag." : " omgångar kvar i dag.") : "Klara fler uppgifter för fler omgångar, högst tre om dagen.") + "</p>" : "") +
+    '<button class="btn" type="button" data-sp="close">Klar</button></div>';
+  m.classList.add("on");
+}
+function spClose(){
+  if (!A) return;
+  A.ov.remove(); document.body.classList.remove("sp-on"); A = null; render(); window.scrollTo(0, 0);
+  if (CLOUD) { cloudSoon(100); setTimeout(fetchBoard, 2500); }
+}
+const SPX = {};
+
+/* Banracet: bil ovanifrån, oljefläckar, tre varv. Bästa varvet sparas som spökbil. */
+SPX.race = (() => {
+  const W = 600, H = 800, HW = 36, N = 360, VMAX = 220;
+  const CP = [[300,712],[460,706],[540,640],[530,555],[430,510],[310,495],[245,440],[275,370],[385,345],[490,318],[545,235],[520,135],[420,85],[300,78],[180,88],[90,148],[62,250],[112,335],[150,420],[118,520],[64,612],[96,690],[190,716]];
+  const dense = [], n = CP.length;
+  for (let i = 0; i < n; i++) { const p0 = CP[(i - 1 + n) % n], p1 = CP[i], p2 = CP[(i + 1) % n], p3 = CP[(i + 2) % n];
+    for (let s = 0; s < 30; s++) { const t = s / 30, t2 = t * t, t3 = t2 * t, f = k => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3); dense.push([f(0), f(1)]); } }
+  const cum = [0]; for (let i = 1; i <= dense.length; i++) { const a = dense[i - 1], b = dense[i % dense.length]; cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const LEN = cum[cum.length - 1], P = []; let j = 0;
+  for (let k = 0; k < N; k++) { const d = k * LEN / N; while (cum[j + 1] < d) j++; const a = dense[j], b = dense[(j + 1) % dense.length], f = (d - cum[j]) / (cum[j + 1] - cum[j]); P.push({ x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f }); }
+  P.forEach((p, i) => { const q = P[(i + 1) % N], r = P[(i - 1 + N) % N], dx = q.x - r.x, dy = q.y - r.y, m = Math.hypot(dx, dy) || 1; p.tx = dx / m; p.ty = dy / m; });
+  const OIL = [[48, 14], [110, -16], [165, 10], [228, -12], [290, 15], [338, -10]].map(([i, o]) => ({ x: P[i].x - P[i].ty * o, y: P[i].y + P[i].tx * o, r: 17 }));
+  const PAR = 3 * LEN / VMAX * 1.25;
+  const nearest = (x, y, from) => { let bi = from, bd = 1e12; const scan = k => { const p = P[(k + N) % N], d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; bi = (k + N) % N; } };
+    if (from == null) for (let k = 0; k < N; k++) scan(k); else for (let k = from - 25; k <= from + 25; k++) scan(k); return { i: bi, d: Math.sqrt(bd) }; };
+  const grass = []; for (let i = 0; i < 140; i++) grass.push([(i * 97.13) % W, (i * 57.71 + (i % 7) * 31) % H, 2 + (i % 3)]);
+  function car(g, x, y, a, col, alpha){
+    g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(a); g.scale(1.3, 1.3);
+    g.fillStyle = "#111"; [[-9, -9], [5, -9], [-9, 6], [5, 6]].forEach(([u, v]) => g.fillRect(u, v, 7, 3));
+    g.fillStyle = col; g.beginPath(); g.roundRect ? g.roundRect(-13, -7, 26, 14, 4) : g.rect(-13, -7, 26, 14); g.fill();
+    g.fillStyle = "rgba(20,30,50,.75)"; g.fillRect(1, -5, 6, 10); g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(-11, -2, 16, 4);
+    g.restore();
+  }
+  return {
+    W, H, P, limit: 180, hint: ["Håll vänster eller höger sida av", "skärmen för att svänga. Båda = broms."],
+    init(A){
+      const p = P[3]; A.car = { x: p.x, y: p.y, a: Math.atan2(p.ty, p.tx), vx: 0, vy: 0, oil: 0, idx: 3 };
+      A.laps = []; A.half = false; A.lap0 = 0; A.path = []; A.pt = 0; A.skid = []; A.bestLap = null;
+      const og = (boardRow(A.other) || {}).ghost, mine = spOf(A.kid).ghost;
+      A.ghost = A.real && og && og.p && og.p.length ? { p: og.p, ms: og.ms, who: A.oname, col: A.ocol } : mine && mine.p && mine.p.length ? { p: mine.p, ms: mine.ms, who: "Ditt bästa", col: A.col } : null;
+    },
+    step(A, dt){
+      const c = A.car; let s = 0, l = false, r = false;
+      A.ptr.forEach(p => { if (p.x < W / 2) l = true; else r = true; });
+      if (A.keys.ArrowLeft) l = true; if (A.keys.ArrowRight) r = true;
+      const brake = (l && r) || A.keys.ArrowDown; if (!brake) s = (r ? 1 : 0) - (l ? 1 : 0);
+      const nn = nearest(c.x, c.y, c.idx), prev = c.idx; c.idx = nn.i; const off = nn.d > HW;
+      OIL.forEach(o => { if (Math.hypot(c.x - o.x, c.y - o.y) < o.r) c.oil = 0.7; }); c.oil = Math.max(0, c.oil - dt);
+      const sp = Math.hypot(c.vx, c.vy), vmax = off ? 90 : VMAX;
+      let ns = brake ? Math.max(0, sp - 320 * dt) : sp < vmax ? Math.min(vmax, sp + (c.oil ? 40 : 190) * dt) : Math.max(vmax, sp - 380 * dt);
+      c.a += s * 3.1 * Math.min(1, sp / 80) * dt * (c.oil ? 0.4 : 1);
+      const grip = c.oil ? 0.8 : off ? 4 : 7.5, f = Math.min(1, grip * dt), hx = Math.cos(c.a), hy = Math.sin(c.a);
+      let vx = c.vx + (hx * ns - c.vx) * f, vy = c.vy + (hy * ns - c.vy) * f; const m = Math.hypot(vx, vy);
+      if (m > 0.01) { vx = vx / m * ns; vy = vy / m * ns; } else { vx = hx * ns; vy = hy * ns; }
+      c.vx = vx; c.vy = vy; c.x = clamp(c.x + vx * dt, 10, W - 10); c.y = clamp(c.y + vy * dt, 10, H - 10);
+      if ((c.oil || off) && ns > 60 && Math.random() < 0.6) { A.skid.push([c.x, c.y, off ? 0 : 1]); if (A.skid.length > 260) A.skid.shift(); }
+      if (c.idx > N * 0.4 && c.idx < N * 0.6) A.half = true;
+      if (A.half && prev > N * 0.8 && c.idx < N * 0.2) {
+        const lt = A.el - A.lap0; A.laps.push(lt); A.half = false; A.lap0 = A.el;
+        if (!A.bestLap || lt * 1000 < A.bestLap.ms) A.bestLap = { ms: Math.round(lt * 1000), p: A.path };
+        A.path = []; A.pt = 0; if (A.laps.length >= 3) A.done = "finish";
+      }
+      A.pt += dt; while (A.pt >= 0.05) { A.pt -= 0.05; A.path.push([Math.round(c.x), Math.round(c.y), Math.round(c.a * 100)]); }
+    },
+    draw(A, g){
+      g.fillStyle = "#3C9A4E"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "rgba(0,60,20,.18)"; grass.forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+      const path = () => { g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); };
+      g.lineJoin = "round"; g.lineCap = "round";
+      path(); g.strokeStyle = "#fff"; g.lineWidth = HW * 2 + 10; g.stroke();
+      path(); g.strokeStyle = "#D7263D"; g.setLineDash([16, 16]); g.stroke(); g.setLineDash([]);
+      path(); g.strokeStyle = "#4A4F5C"; g.lineWidth = HW * 2; g.stroke();
+      path(); g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 2; g.setLineDash([12, 14]); g.stroke(); g.setLineDash([]);
+      const s0 = P[0], nx = -s0.ty, ny = s0.tx;
+      for (let k = -4; k < 4; k++) for (let r = 0; r < 2; r++) { g.fillStyle = (k + r) % 2 ? "#111" : "#fff"; const ox = nx * (k * 9 + 4.5), oy = ny * (k * 9 + 4.5); g.save(); g.translate(s0.x + ox + s0.tx * (r * 7 - 3.5), s0.y + oy + s0.ty * (r * 7 - 3.5)); g.rotate(Math.atan2(s0.ty, s0.tx)); g.fillRect(-3.5, -4.5, 7, 9); g.restore(); }
+      OIL.forEach(o => { g.fillStyle = "#15161c"; g.beginPath(); g.ellipse(o.x, o.y, o.r, o.r * 0.7, 0.5, 0, 7); g.fill(); g.fillStyle = "rgba(120,90,255,.35)"; g.beginPath(); g.ellipse(o.x - 4, o.y - 3, o.r * 0.45, o.r * 0.25, 0.5, 0, 7); g.fill(); });
+      A.skid.forEach(([x, y, k]) => { g.fillStyle = k ? "rgba(0,0,0,.35)" : "rgba(80,50,20,.35)"; g.fillRect(x - 1.5, y - 1.5, 3, 3); });
+      if (A.ghost && A.state !== "cd") { const t = A.el - A.lap0, q = A.ghost.p[Math.min(A.ghost.p.length - 1, Math.floor(t / 0.05))];
+        if (q && Math.floor(t / 0.05) < A.ghost.p.length + 20) { car(g, q[0], q[1], q[2] / 100, A.ghost.col, 0.42); g.globalAlpha = 0.8; g.fillStyle = "#fff"; g.font = "700 13px system-ui, sans-serif"; g.textAlign = "center"; g.fillText(A.ghost.who, q[0], q[1] - 16); g.globalAlpha = 1; } }
+      car(g, A.car.x, A.car.y, A.car.a, A.col, 1);
+    },
+    hud(A){ return "Varv " + Math.min(3, A.laps.length + 1) + " av 3 · " + spSec(A.state === "cd" ? 0 : A.el - A.lap0) + (A.ghost ? " · spöke " + spSec(A.ghost.ms / 1000) : ""); },
+    result(A){
+      const nl = A.laps.length, T = A.laps.reduce((s, x) => s + x, 0), bl = nl ? Math.min(...A.laps) : 0;
+      const extra = a => { if (A.bestLap && (!a.ghost || A.bestLap.ms < a.ghost.ms)) a.ghost = A.bestLap; };
+      if (nl >= 3) return { title: "I mål!", lines: ["Tid: " + spSec(T), "Bästa varv: " + spSec(bl)], pts: clamp(Math.round(10 - (T - PAR) / 4), 1, 10), rec: Math.round(T * 1000), better: (x, y) => x < y, extra };
+      return { title: "Ej i mål", lines: [nl + " av 3 varv klara" + (nl ? ", bästa varv " + spSec(bl) : "")], pts: nl, rec: null, extra };
+    }
+  };
+})();
+
+/* Ormen: två minuter. Röda äpplen ger 1, guldäpplen 3. Krock kostar 3 äpplen och ormen börjar om. */
+SPX.snake = (() => {
+  const C = 30, COLS = 18, ROWS = 24, W = COLS * C, H = ROWS * C;
+  const free = A => { for (let t = 0; t < 400; t++) { const x = Math.floor(Math.random() * COLS), y = Math.floor(Math.random() * ROWS); if (!A.sn.some(p => p.x === x && p.y === y) && !(A.food && A.food.x === x && A.food.y === y) && !(A.gold && A.gold.x === x && A.gold.y === y)) return { x, y }; } return { x: 0, y: 0 }; };
+  const reset = A => { A.sn = [{ x: 8, y: 12 }, { x: 7, y: 12 }, { x: 6, y: 12 }, { x: 5, y: 12 }]; A.dir = { x: 1, y: 0 }; A.q = []; };
+  const turn = (A, x, y) => { const d = A.q.length ? A.q[A.q.length - 1] : A.dir; if ((x && d.x === -x) || (y && d.y === -y) || (d.x === x && d.y === y)) return; if (A.q.length < 3) A.q.push({ x, y }); };
+  return {
+    W, H, limit: 120, hint: ["Svep åt det håll ormen ska svänga.", "Krock kostar 3 äpplen."],
+    init(A){ reset(A); A.food = null; A.gold = null; A.food = free(A); A.score = 0; A.eat = 0; A.acc = 0; A.pause = 0; A.crash = 0; A.gt = 0; },
+    swipe(A, dx, dy){ if (Math.abs(dx) > Math.abs(dy)) turn(A, Math.sign(dx), 0); else turn(A, 0, Math.sign(dy)); },
+    key(A, k){ if (k === "ArrowLeft") turn(A, -1, 0); else if (k === "ArrowRight") turn(A, 1, 0); else if (k === "ArrowUp") turn(A, 0, -1); else if (k === "ArrowDown") turn(A, 0, 1); },
+    step(A, dt){
+      if (A.gold) { A.gt -= dt; if (A.gt <= 0) A.gold = null; }
+      if (A.pause > 0) { A.pause -= dt; return; }
+      A.acc += dt; const iv = Math.max(0.085, 0.16 - A.eat * 0.0025);
+      while (A.acc >= iv) { A.acc -= iv;
+        if (A.q.length) A.dir = A.q.shift();
+        const h = { x: A.sn[0].x + A.dir.x, y: A.sn[0].y + A.dir.y };
+        if (h.x < 0 || h.y < 0 || h.x >= COLS || h.y >= ROWS || A.sn.slice(0, -1).some(p => p.x === h.x && p.y === h.y)) { A.score = Math.max(0, A.score - 3); A.crash++; reset(A); A.pause = 0.9; A.flash = 0.5; return; }
+        A.sn.unshift(h);
+        if (A.gold && h.x === A.gold.x && h.y === A.gold.y) { A.score += 3; A.gold = null; }
+        if (h.x === A.food.x && h.y === A.food.y) { A.score++; A.eat++; A.food = free(A); if (!A.gold && Math.random() < 0.22) { A.gold = free(A); A.gt = 6; } }
+        else A.sn.pop();
+      }
+    },
+    draw(A, g){
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { g.fillStyle = (x + y) % 2 ? "#A8D86E" : "#B4E078"; g.fillRect(x * C, y * C, C, C); }
+      const apple = (p, col) => { g.fillStyle = col; g.beginPath(); g.arc(p.x * C + C / 2, p.y * C + C / 2 + 1, C * 0.36, 0, 7); g.fill(); g.fillStyle = "#2E7D32"; g.fillRect(p.x * C + C / 2, p.y * C + 3, 3, 7); };
+      apple(A.food, "#E53935"); if (A.gold) { apple(A.gold, "#FFC107"); g.fillStyle = "#7a5200"; g.font = "800 12px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("3", A.gold.x * C + C / 2, A.gold.y * C + C / 2 + 2); }
+      A.sn.forEach((p, i) => { g.fillStyle = i ? A.col : "#1B2340"; g.globalAlpha = i ? 1 - Math.min(0.45, i * 0.01) : 1; g.beginPath(); g.roundRect ? g.roundRect(p.x * C + 2, p.y * C + 2, C - 4, C - 4, 8) : g.rect(p.x * C + 2, p.y * C + 2, C - 4, C - 4); g.fill(); });
+      g.globalAlpha = 1; const h = A.sn[0]; g.fillStyle = "#fff"; g.beginPath(); g.arc(h.x * C + C / 2 + A.dir.x * 5 - A.dir.y * 6, h.y * C + C / 2 + A.dir.y * 5 + A.dir.x * 6, 4, 0, 7); g.arc(h.x * C + C / 2 + A.dir.x * 5 + A.dir.y * 6, h.y * C + C / 2 + A.dir.y * 5 - A.dir.x * 6, 4, 0, 7); g.fill();
+      if (A.pause > 0) { g.fillStyle = "rgba(200,40,40,.25)"; g.fillRect(0, 0, W, H); g.fillStyle = "#fff"; g.font = "800 40px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Krock! −3", W / 2, H / 2); }
+    },
+    hud(A){ return "Ormen · " + A.score + " äpplen"; },
+    result(A){ return { title: A.score + " äpplen", lines: [A.crash ? A.crash + (A.crash === 1 ? " krock" : " krockar") : "Inga krockar!"], pts: Math.min(10, Math.round(A.score / 3)), rec: A.score || null, better: (x, y) => x > y }; }
+  };
+})();
+
+/* Studs: först till 7, högst tre minuter. Mot datorn eller två spelare, en i varje ände av samma skärm. */
+SPX.pong = (() => {
+  const W = 540, H = 800, PW = 112, PH = 14, YB = H - 46, YT = 46, R = 10;
+  const serve = (A, down) => { const a = (Math.random() - 0.5) * 0.9, sp = 330; A.ball = { x: W / 2, y: H / 2, vx: Math.sin(a) * sp, vy: (down ? 1 : -1) * Math.cos(a) * sp }; A.wait = 0.9; A.hits = 0; };
+  return {
+    W, H, limit: 180, hint: ["Dra fingret i nedre halvan", "för att flytta ditt racket."], hintDuo: ["En spelare i varje ände.", "Dra fingret på din halva."],
+    init(A){ A.p1 = W / 2; A.p2 = W / 2; A.sc = [0, 0]; A.aiErr = 0; serve(A, true); },
+    step(A, dt){
+      let t1 = null, t2 = null;
+      A.ptr.forEach(p => { if (p.y > H / 2) t1 = p.x; else if (A.mode === "duo") t2 = p.x; });
+      if (A.keys.ArrowLeft) t1 = A.p1 - 40; if (A.keys.ArrowRight) t1 = A.p1 + 40;
+      const mv = (cur, tgt, v) => tgt == null ? cur : cur + clamp(tgt - cur, -v * dt, v * dt);
+      A.p1 = clamp(mv(A.p1, t1, 1600), PW / 2, W - PW / 2);
+      if (A.mode === "duo") A.p2 = clamp(mv(A.p2, t2, 1600), PW / 2, W - PW / 2);
+      else { if (A.ball.vy < 0) { if (!A.aiAim) A.aiAim = (Math.random() - 0.5) * 70; } else A.aiAim = 0;
+        const tg = A.ball.vy < 0 ? A.ball.x + (A.aiAim || 0) : W / 2; A.p2 = clamp(mv(A.p2, tg, 300 + A.hits * 6), PW / 2, W - PW / 2); }
+      if (A.wait > 0) { A.wait -= dt; return; }
+      const b = A.ball; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.x < R) { b.x = R; b.vx = Math.abs(b.vx); } if (b.x > W - R) { b.x = W - R; b.vx = -Math.abs(b.vx); }
+      const hit = (px, dir) => { const off = clamp((b.x - px) / (PW / 2), -1, 1), sp = Math.min(820, Math.hypot(b.vx, b.vy) * 1.06), an = off * 1.0; b.vx = Math.sin(an) * sp; b.vy = dir * Math.cos(an) * sp; A.hits++; A.aiAim = 0; };
+      if (b.vy > 0 && b.y + R >= YB && b.y + R <= YB + PH + 14 && Math.abs(b.x - A.p1) <= PW / 2 + R) { b.y = YB - R; hit(A.p1, -1); }
+      if (b.vy < 0 && b.y - R <= YT + PH && b.y - R >= YT - 14 && Math.abs(b.x - A.p2) <= PW / 2 + R) { b.y = YT + PH + R; hit(A.p2, 1); }
+      if (b.y > H + 30) { A.sc[1]++; serve(A, true); } else if (b.y < -30) { A.sc[0]++; serve(A, false); }
+      if (A.sc[0] >= 7 || A.sc[1] >= 7) A.done = "score";
+    },
+    draw(A, g){
+      g.fillStyle = "#12263F"; g.fillRect(0, 0, W, H);
+      g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 4; g.setLineDash([18, 16]); g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke(); g.setLineDash([]);
+      g.fillStyle = "rgba(255,255,255,.12)"; g.font = "800 140px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(A.sc[1]), W / 2, H / 4); g.fillText(String(A.sc[0]), W / 2, H * 3 / 4);
+      g.fillStyle = "rgba(255,255,255,.6)"; g.font = "700 16px system-ui, sans-serif"; g.fillText(A.mode === "duo" ? A.oname : "Datorn", W / 2, YT + 40); g.fillText(A.name, W / 2, YB - 26);
+      const pad = (x, y, col) => { g.fillStyle = col; g.beginPath(); g.roundRect ? g.roundRect(x - PW / 2, y, PW, PH, 7) : g.rect(x - PW / 2, y, PW, PH); g.fill(); };
+      pad(A.p1, YB, A.col); pad(A.p2, YT, A.mode === "duo" ? A.ocol : "#9AA6BF");
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(A.ball.x, A.ball.y, R, 0, 7); g.fill();
+    },
+    hud(A){ return "Studs · " + A.sc[0] + "–" + A.sc[1]; },
+    result(A){
+      const [me, op] = A.sc, win = me > op;
+      if (A.mode === "duo") return { title: me === op ? "Oavgjort " + me + "–" + op : (win ? A.name : A.oname) + " vann!", lines: [A.name + " " + me + " – " + op + " " + A.oname], pts: 0, rec: null };
+      return { title: win ? "Du vann!" : me === op ? "Oavgjort" : "Datorn vann", lines: ["Du " + me + " – " + op + " datorn"], pts: Math.min(10, me + (win ? 3 : 0)), rec: win ? me - op : null, better: (x, y) => x > y };
+    }
+  };
+})();
+
 function render(){
   const nav = tabsEl.parentNode;
   if (!(S && S.study && !S.study.done)) stopTick();
@@ -1627,9 +2003,9 @@ function render(){
   nav.hidden = false;
   document.body.dataset.kid = st.kid;
   if (tab === "jag" && !meData()) tab = "idag";
-  app.innerHTML = (tab === "idag" ? (X ? viewMove() : viewIdag()) : tab === "kalender" ? viewKalender() : tab === "foralder" ? viewForalder() : tab === "jag" ? viewJag() : viewOva()) +
+  app.innerHTML = (tab === "idag" ? (X ? viewMove() : viewIdag()) : tab === "kalender" ? viewKalender() : tab === "foralder" ? viewForalder() : tab === "jag" ? viewJag() : tab === "spel" ? viewSpel() : viewOva()) +
     (S || G || M || D || X || (B && !B.over) ? "" : pushLine() + verHtml());
-  tabsEl.innerHTML = [["idag","I dag"],["kalender","Kalender"],["ova","Öva"],["foralder","Förälder"]].concat(meData() ? [["jag", meData().name]] : []).filter(t => !(t[0] === "foralder" && isKidUser())).map(t =>
+  tabsEl.innerHTML = [["idag","I dag"],["kalender","Kalender"],["ova","Öva"],["spel","Spel"],["foralder","Förälder"]].concat(meData() ? [["jag", meData().name]] : []).filter(t => !(t[0] === "foralder" && isKidUser())).map(t =>
     '<button data-act="tab" data-id="' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + "</button>").join("");
   const a = document.getElementById("answer") || document.getElementById("next") || document.getElementById("pcode"); if (a) a.focus();
   if (B && !B.over) runBonus();
@@ -1639,7 +2015,8 @@ function render(){
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act;
-  if (act === "tab") { tab = b.dataset.id; X = null; M = null; D = null; G = null; stopBonus(); if (tab !== "ova") S = null; if (tab !== "foralder") PARENT = null; lockErr = false; }
+  if (act === "tab") { tab = b.dataset.id; X = null; M = null; D = null; G = null; stopBonus(); if (tab !== "ova") S = null; if (tab !== "foralder") PARENT = null; lockErr = false; if (tab === "spel") fetchBoard(); }
+  else if (act === "spel") spStart(b.dataset.id, b.dataset.mode);
   else if (act === "kid") { if (isKidUser()) return; st.kid = b.dataset.id; S = null; M = null; D = null; G = null; stopBonus(); save(); }
   else if (act === "toggle") {
     const m = doneMap(), k = b.dataset.key;
