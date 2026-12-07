@@ -287,6 +287,12 @@ nav button[aria-current="page"]{background:var(--kid-soft);box-shadow:inset 0 -4
 .coin{display:inline-block;width:1.05em;height:1.05em;border-radius:50%;vertical-align:-.16em;margin-right:.3em;background:radial-gradient(circle at 35% 30%,#FFF3B0 0,#FFD23F 38%,#E0A100 100%);box-shadow:inset 0 0 0 .12em #C98A00,inset 0 0 0 .2em #FFE27A,0 1px 2px rgba(0,0,0,.25)}
 .coinc{white-space:nowrap;font-weight:800} .sp-tok b .coinc,.sp-cta .coinc,.sp-card .coinc{font-size:inherit;color:inherit} .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .coinb{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:17px;color:var(--ink);align-self:flex-start;margin-left:auto;cursor:pointer}
+#demobar{position:sticky;top:0;z-index:50;background:#111827;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 6px;font-size:13px}
+.demo-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.demo-in b{background:#FFD23F;color:#111;border-radius:6px;padding:2px 7px;font-size:12px;letter-spacing:.06em}
+.demo-txt{opacity:.75;flex:1;min-width:120px} .demo-who{display:flex;gap:4px}
+.demo-who button,.demo-reset{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:999px;padding:6px 11px;font:inherit;font-weight:700;cursor:pointer}
+.demo-who button[aria-pressed="true"]{background:#fff;color:#111}
 .sp-note{font-size:13px;color:var(--muted);margin:8px 0 0}
 .sp-cta{display:block;width:100%;text-align:left;margin:12px 0;padding:14px 16px;border-radius:16px;border:0;background:var(--kid);color:var(--on-kid);font:inherit;font-weight:700;font-size:16px;cursor:pointer}
 .sp-ov{position:fixed;inset:0;z-index:1000;background:#0B1626;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);user-select:none;-webkit-user-select:none}
@@ -461,6 +467,8 @@ function unlock(blob, code){
 }
 
 const CLOUD = {"url":"https://uitbmrtqaethhissaycz.supabase.co","anon":"sb_publishable_PFTScjPXH3e2cqXR3bswuQ_bqgrmJ5d","domain":"veckokollen.invalid","vapid":"BIlgpsrRxbOB_9Mk27jcE8tAcNwJtu_BDgwbPGKs7QEtwPDlQf-yA4brd1r5WFAnMzrdUY4_CfGLW-cK67tWz1Q"};
+const DEMO = null;
+let demoRole = "par";
 
 /* ============================ Motor ============================ */
 const DAYS = ["Mån","Tis","Ons","Tors","Fre","Lör","Sön"];
@@ -479,7 +487,7 @@ function save(){ saveLocal(); if (CLOUD) cloudSoon(); }
 /* En flik som legat öppen i bakgrunden har gamla framsteg i minnet. Läs in det som sparats senare innan något skrivs över. */
 function reloadState(){
   try { const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.kid && (s.ts || 0) > (st.ts || 0)) { st = Object.assign({ kid: "k1", done: {}, points: {}, days: {} }, s); fill(); if (isKidUser() && auth.kid) st.kid = auth.kid; S = null; return true; } } catch (e) {}
+    if (s && s.kid && (s.ts || 0) > (st.ts || 0)) { st = Object.assign({ kid: "k1", done: {}, points: {}, days: {} }, s); fill(); if (isKidUser() && auth && auth.kid) st.kid = auth.kid; S = null; return true; } } catch (e) {}
   return false; }
 
 let tab = "idag", weekOffset = 0, S = null;
@@ -489,7 +497,7 @@ const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") 
 const wd = d => (d.getDay() + 6) % 7;
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const parse = s => { const p = s.split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); };
-const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const today = () => { const d = DEMO ? parse(DEMO.day) : new Date(); d.setHours(0,0,0,0); return d; };
 const nice = d => LONG[wd(d)] + " " + d.getDate() + " " + MON[d.getMonth()];
 const exChip = x => x.ex ? ' <span class="chip">Exempel</span>' : "";
 const shuffle = a => { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
@@ -706,8 +714,8 @@ const AUTHKEY = "veckokollen-auth", SYNCKEY = "veckokollen-sync";
 let auth = null, syncMeta = { h: {}, ts: {} }, syncInfo = { at: 0, err: "" }, syncBusy = false, syncAgain = false, syncTimer = 0, loginBusy = false, loginMsg = "", cloudWait = false;
 const putLS = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 if (CLOUD) { try { auth = JSON.parse(localStorage.getItem(AUTHKEY)); } catch (e) {} try { syncMeta = JSON.parse(localStorage.getItem(SYNCKEY)) || syncMeta; } catch (e) {} }
-const isKidUser = () => !!(CLOUD && auth && auth.role === "barn");
-const isParUser = () => !!(CLOUD && auth && auth.role === "foralder");
+const isKidUser = () => DEMO ? demoRole !== "par" : !!(CLOUD && auth && auth.role === "barn");
+const isParUser = () => DEMO ? demoRole === "par" : !!(CLOUD && auth && auth.role === "foralder");
 const strHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ":" + s.length; };
 async function api(path, o){
   o = o || {};
@@ -779,7 +787,7 @@ function cloudLogout(server){
 }
 /* Framsteg delas upp i en rad per barn och en rad för föräldrafliken. */
 const SL = ["done", "days", "read", "study", "game", "gotd", "rt", "pl", "arc"];
-const meOn = () => !!(isParUser() && vkC && vkC.me && vkC.user === auth.email);
+const meOn = () => DEMO ? demoRole === "par" : !!(isParUser() && vkC && vkC.me && vkC.user === auth.email);
 const myRows = () => isParUser() ? Object.keys(DATA.kids).concat("par", meOn() ? [auth.user] : []) : (auth && auth.kid ? [auth.kid] : []);
 const tblOf = id => meOn() && id === auth.user ? "personal_progress" : "progress";
 function sliceOf(id){
@@ -1002,7 +1010,7 @@ function pushLine(){
   return t ? '<p class="pushl">' + t + "</p>" : "";
 }
 /* ---------- Personlig flik (bara den inloggade föräldern) ---------- */
-const meData = () => (meOn() && vkC.me) || null;
+const meData = () => DEMO ? (meOn() ? DEMO.me : null) : (meOn() && vkC.me) || null;
 const meState = () => st.me || (st.me = { done: {}, points: 0, days: {} });
 const binsAt = (t, place) => { const tm = iso(addDays(t, 1)), list = ((DATA.bins || {})[place]) || [];
   return list.filter(b => b.dates ? b.dates.includes(tm) : (b.first && b.every && tm >= b.first && Math.round((parse(tm) - parse(b.first)) / 864e5) % b.every === 0)); };
@@ -1682,6 +1690,7 @@ function viewLock(){
 }
 function viewForalder(){
   if (!PARENT && isParUser() && vkC && vkC.par) PARENT = vkC.par;
+  if (!PARENT && DEMO && isParUser()) PARENT = DEMO.parent;
   if (!PARENT) return '<div class="sec"><h1>För föräldrar</h1><p class="date">Den här fliken har en egen kod.</p><form id="plock" class="sec"><label for="pcode"><h3>Föräldrakod</h3></label>' +
     '<input class="ans" id="pcode" type="password" inputmode="numeric" autocomplete="off" maxlength="12">' + (lockErr ? '<p class="fb no">Fel kod. Försök igen.</p>' : "") +
     '<button class="btn" type="submit">Öppna</button></form></div>';
@@ -1717,7 +1726,7 @@ const monOf = d => iso(addDays(d, -wd(d)));
 /* Barnen ser bara sitt eget innehåll, men topplistan behöver båda namnen. */
 const spKids = () => (DATA.players && DATA.players.length ? DATA.players.map(x => x.id) : Object.keys(DATA.kids));
 const spName = k => ((DATA.players || []).find(x => x.id === k) || {}).name || (DATA.kids[k] || {}).name || k;
-const spReal = () => CLOUD ? isKidUser() : true;
+const spReal = () => CLOUD || DEMO ? isKidUser() : true;
 function spOf(k){ k = k || st.kid; st.arc = st.arc || {}; return st.arc[k] || (st.arc[k] = { day: "", n: 0, wk: {}, best: {} }); }
 function plAdd(n){
   const d = iso(today()); st.pl = st.pl || {}; const o = st.pl[st.kid] || (st.pl[st.kid] = {});
@@ -1770,6 +1779,7 @@ async function pushBoard(){
 }
 function boardRow(k){
   if (spReal() && k === st.kid) return boardMine();
+  if (DEMO) return (DEMO.board || {})[k] || null;
   return board && auth && board.user === auth.email && board.rows ? board.rows[k] || null : null;
 }
 function boardStats(){
@@ -2511,6 +2521,27 @@ SPX.tanks = (() => {
   };
 })();
 
+/* Demoläge: en påhittad familj, fast datum och allt sparas bara i den här webbläsaren. */
+function demoSeed(){
+  const t = today(), d = iso(t), mon = monOf(t), kids = Object.keys(DATA.kids);
+  kids.forEach((k, i) => { st.kid = k; const it = todaysItems(), m = doneMap();
+    it.morgon.forEach(x => { m[x.key] = true; }); if (it.ch[0]) m[it.ch[0].key] = true;
+    st.points[k] = [340, 415][i]; st.days[k] = {}; for (let j = 1; j <= [4, 6][i]; j++) st.days[k][iso(addDays(t, -j))] = true;
+    st.pl = st.pl || {}; st.pl[k] = {}; [-2, -1, 0].forEach((o, j) => { st.pl[k][iso(addDays(t, o))] = [[30, 35, 20], [40, 30, 25]][i][j]; });
+    const a = spOf(k); a.coins = [4, 6][i]; a.wk = { [mon]: [22, 30][i] }; a.best = Object.assign({}, (DEMO.board[k] || {}).best || {}); a.cd = d; a.ck = {}; });
+  st.kid = kids[0]; st.me = { done: {}, points: 260, days: {} }; for (let j = 1; j <= 5; j++) st.me.days[iso(addDays(t, -j))] = [5, 5];
+  try { localStorage.setItem(VSEEN, RELEASES[0].v); } catch (e) {}
+  saveLocal();
+}
+function demoReset(){ try { Object.keys(localStorage).filter(k => /^vkdemo-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); }
+function demoBar(){
+  let el = document.getElementById("demobar"); if (!el) { el = document.createElement("div"); el.id = "demobar"; document.body.insertBefore(el, document.body.firstChild); }
+  st.demoRole = demoRole;
+  el.innerHTML = '<div class="demo-in"><b>DEMO</b><span class="demo-txt">Påhittad familj · ' + esc(nice(today())) + '</span><span class="demo-who" role="group" aria-label="Visa appen som">' +
+    [["k1", DATA.kids.k1.name], ["k2", DATA.kids.k2.name], ["par", "Förälder"]].map(r => '<button data-act="demorole" data-id="' + r[0] + '" aria-pressed="' + (demoRole === r[0]) + '">' + esc(r[1]) + "</button>").join("") +
+    '</span><button class="demo-reset" data-act="demoreset" aria-label="Börja om demon">↺</button></div>';
+}
+
 function render(){
   const nav = tabsEl.parentNode;
   if (!(S && S.study && !S.study.done)) stopTick();
@@ -2589,6 +2620,9 @@ document.addEventListener("click", e => {
   else if (act === "xread") { const el = document.getElementById("imp"), o = importCode(el ? el.value : ""); if (o) X = { mode: "import", pending: o }; else X = { mode: "import", msg: "Koden gick inte att läsa. Kontrollera att hela koden kom med." }; }
   else if (act === "xconfirm") { applyImport(X.pending); X = { done: true }; }
   else if (act === "ptoggle") { const k = b.dataset.key; if (st.par[k]) delete st.par[k]; else st.par[k] = true; save(); }
+  else if (act === "lock" && DEMO) { demoReset(); return; }
+  else if (act === "demorole") { demoRole = b.dataset.id; st.demoRole = demoRole; if (demoRole !== "par") st.kid = demoRole; tab = "idag"; S = null; M = null; D = null; G = null; X = null; PARENT = null; stopBonus(); save(); demoBar(); window.scrollTo(0, 0); }
+  else if (act === "demoreset") { demoReset(); return; }
   else if (act === "lock") { if (CLOUD) { pushOff(true); cloudLogout(true); } else { try { localStorage.removeItem(CODEKEY); } catch (x) {} DATA = null; PARENT = null; tab = "idag"; } }
   else if (act === "facit") S.fb.shown = true;
   else if (act === "pushon") { if (pushOk()) { pushOn(Notification.requestPermission()); return; } }
@@ -2626,6 +2660,7 @@ document.addEventListener("submit", e => {
 if (CLOUD) { if (auth && auth.rt && !cloudOpen()) { cloudWait = true;
     (async () => { try { await freshTok(); if (auth) { await fetchContent(true); await fetchPersonal(true).catch(() => {}); if (!cloudOpen()) cloudLogout(false); } } catch (e) { if (auth && e.status !== 0) cloudLogout(false); else if (auth) loginMsg = "Ingen uppkoppling. Försök igen när enheten är online."; }
       cloudWait = false; if (DATA) cloudSoon(0); render(); })(); } }
+else if (DEMO) { DATA = DEMO.data; if (!hadSaved) demoSeed(); demoRole = st.demoRole || "par"; demoBar(); }
 else { try { const c = localStorage.getItem(CODEKEY); if (c) DATA = unlock(LOCK.kid, c); } catch (e) {} }
 if (DATA && !DATA.kids[st.kid]) st.kid = Object.keys(DATA.kids)[0];
 if (hadSaved) { st.opens = (st.opens || 0) + 1; save(); }
