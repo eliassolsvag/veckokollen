@@ -456,14 +456,20 @@ function binsTomorrow(t){
   const tm = iso(addDays(t, 1)), list = ((DATA.bins || {})[home(t)]) || [];
   return list.filter(b => b.dates ? b.dates.includes(tm) : (b.first && b.every && tm >= b.first && Math.round((parse(tm) - parse(b.first)) / 864e5) % b.every === 0));
 }
-function binChore(c, t){
-  if (c.id !== "sopor") return c;
-  const bs = binsTomorrow(t); if (!bs.length) return c;
+/* Barnen turas om att dra ut kärlen: varannan tömning var, räknat från binTurn.start. Bara kvällar i det hem där kärlen finns räknas. */
+function binDuty(t){
+  const bs = binsTomorrow(t); if (!bs.length) return null;
+  const cfg = DATA.binTurn || {}, order = cfg.order || Object.keys(DATA.kids);
+  let n = 0;
+  if (cfg.start) for (let x = parse(cfg.start); x < t; x = addDays(x, 1)) if (binsTomorrow(x).length) n++;
+  return { kid: order[n % order.length], bins: bs };
+}
+function binItem(bs){
   const names = bs.map(b => b.name).join(" och "), small = names.toLowerCase();
-  return Object.assign({}, c, { title: c.title + " och dra ut " + small + " till vägen", steps: bs.map(b => b.name + " töms i morgon: " + b.what + ".").concat([
+  return { id: "karl", title: "Dra ut " + small + " till vägen", steps: bs.map(b => b.name + " töms i morgon: " + b.what + ".").concat([
     "Dra ut " + small + " till vägen vid brevlådan i kväll.",
     "Ställ " + (bs.length > 1 ? "kärlen" : "kärlet") + " bredvid brevlådan, inte framför, så att postbilen kommer fram.",
-    "Stäng locket ordentligt."], c.steps || []) });
+    "Stäng locket ordentligt."]) };
 }
 function todaysItems(){
   const t = today(), d = iso(t), w = wd(t), m = doneMap(), mine = x => x.who === st.kid || x.who === "alla";
@@ -478,7 +484,8 @@ function todaysItems(){
   let ch = [];
   {
     const turn = (dayNo(t) + (st.kid === "k2" ? 1 : 0)) % 2;
-    ch = DATA.rotation[turn].map(c => ({ key: "c:" + d + ":" + c.id, c: binChore(c, t) }));
+    ch = DATA.rotation[turn].map(c => ({ key: "c:" + d + ":" + c.id, c }));
+    const bd = binDuty(t); if (bd && bd.kid === st.kid) ch.push({ key: "c:" + d + ":karl", c: binItem(bd.bins) });
   }
   const rut = when => DATA.routines.filter(r => mine(r) && r.when === when && (!r.days || r.days.includes(w)) && (!r.date || r.date === d) && (!r.school || lessons(st.kid, addDays(t, 1)).length)).map(r => ({ key: "r:" + d + ":" + r.id, r: r.alt && r.alt[d] && (!r.altWho || r.altWho === st.kid) ? Object.assign({}, r, { title: r.alt[d] }) : r }));
   const morgon = rut("morgon"), kvall = rut("kvall");
@@ -919,7 +926,7 @@ const PUSH_REL = { v: "2.3", d: "2026-12-07", items: [
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
   { v: "2.2", d: "2026-12-07", items: [
-    "Sopkärlen: kvällen före tömning får den som har soporna veta vilket kärl som ska ut till vägen och var det ska stå."] },
+    "Sopkärlen: kvällen före tömning får ett av barnen veta vilket kärl som ska ut till vägen och var det ska stå. Barnen turas om varannan gång."] },
   { v: "2.1", d: "2026-12-06", items: [
     "Nya läxor, prov och schemaändringar dyker upp av sig själva inom någon minut.",
     "Du ser bara ditt eget innehåll. Pappa och mamma ser allt.",
