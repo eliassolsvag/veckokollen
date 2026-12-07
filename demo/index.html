@@ -1094,6 +1094,9 @@ const PUSH_REL = { v: "2.16", d: "2026-12-07", items: [
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.17", d: "2026-12-07", items: [
+    "Kanonborgen har ny grafik med mjuk solnedgång, moln och stenmurar.",
+    "Vinden syns tydligare: en stor pil visar riktning och styrka, och flaggor, moln och vindstreck blåser åt samma håll."] },
   { v: "2.15", d: "2026-12-07", items: [
     "Miniprov: dagen före ett läxförhör eller prov blir sista pluggpasset ett miniprov. Inga ledtrådar, facit på slutet.",
     "Efter miniprovet ser du hur det gick på varje del, vad som blev fel och vilka banor du ska öva på i kväll."] },
@@ -2392,25 +2395,39 @@ SPX.castle = (() => {
   }
   function fire(A){ const s = A.turn, v = vel(s, A.ang[s], A.pw[s]); A.shell = { x: A.can[s].x, y: A.can[s].y - 5, vx: v.vx, vy: v.vy, t: 0 }; A.trail = []; A.shots[s]++; A.phase = "fly"; fxBurst(A, A.can[s].x * 2, (A.can[s].y - 5) * 2, "#fff", 8, 90); }
   const human = A => A.mode === "duo" || A.turn === 0;
+  const terr = (b, A) => { b.beginPath(); b.moveTo(0, FH); for (let x = 0; x < FW; x++) b.lineTo(x, A.h[x]); b.lineTo(FW, A.h[FW - 1]); b.lineTo(FW, FH); b.closePath(); };
+  /* Bakgrunden ritas i hög upplösning med mjuka toningar, i stil med Atari Falcons truecolor-läge. */
   function paint(A){
-    const b = A.buf.getContext("2d"); SKY.forEach((c, i) => { b.fillStyle = c; b.fillRect(0, Math.floor(i * GY / SKY.length), FW, Math.ceil(GY / SKY.length) + 1); });
-    b.fillStyle = "#fff"; for (let i = 0; i < 26; i++) b.fillRect((i * 97) % FW, (i * 41) % 60, 1, 1);
-    for (let y = -20; y <= 20; y++) { if (y > 2 && y % 4 === 0) continue; const w = Math.floor(Math.sqrt(400 - y * y)); b.fillStyle = y < -6 ? "#FFEE88" : y < 6 ? "#FFBB44" : "#FF7744"; b.fillRect(135 - w, 150 + y, w * 2, 1); }
-    b.fillStyle = "#3B2A6B"; for (let x = 0; x < FW; x++) { const y = 168 - 14 * Math.sin(x / 31) - 8 * Math.sin(x / 13 + 2); b.fillRect(x, y, 1, GY - y); }
-    for (let x = 0; x < FW; x++) { const y0 = Math.round(A.h[x]); for (let y = y0; y < FH; y++) { const d = y - y0; b.fillStyle = d < 2 ? "#44DD44" : d < 4 ? ((x + y) % 2 ? "#22AA22" : "#44DD44") : d < 14 ? ((x + y) % 2 ? "#AA7733" : "#885522") : ((x + y) % 2 ? "#885522" : "#553311"); b.fillRect(x, y, 1, 1); } }
-    A.br.forEach(k => { if (!k.alive) return; if (k.k) { b.fillStyle = "#AA0000"; b.fillRect(k.x, k.y, C, C); b.fillStyle = "#FF4444"; b.fillRect(k.x + 1, k.y + 1, 4, 1); b.fillStyle = "#FFEE00"; b.fillRect(k.x + 2, k.y + 2, 2, 2); b.fillStyle = "#550000"; b.fillRect(k.x, k.y + 5, C, 1); return; }
-      b.fillStyle = "#AAAAAA"; b.fillRect(k.x, k.y, C, C); b.fillStyle = "#EEEEEE"; b.fillRect(k.x, k.y, C, 1); b.fillRect(k.x, k.y, 1, C); b.fillStyle = "#555555"; b.fillRect(k.x, k.y + 5, C, 1); b.fillRect(k.x + 5, k.y, 1, C); b.fillStyle = "#888888"; b.fillRect(k.x + 2 + ((k.y / C) % 2) * 2, k.y + 2, 1, 2); });
+    const b = A.buf.getContext("2d"); b.setTransform(4, 0, 0, 4, 0, 0);
+    const sky = b.createLinearGradient(0, 0, 0, GY); [[0, "#0A1445"], [0.35, "#2B2F8F"], [0.6, "#8A3F9C"], [0.8, "#F0706A"], [1, "#FFD27A"]].forEach(k => sky.addColorStop(k[0], k[1])); b.fillStyle = sky; b.fillRect(0, 0, FW, FH);
+    for (let i = 0; i < 40; i++) { b.fillStyle = "rgba(255,255,255," + (0.3 + (i % 5) * 0.14) + ")"; b.beginPath(); b.arc((i * 97) % FW, (i * 41) % 70, 0.35 + (i % 3) * 0.2, 0, 7); b.fill(); }
+    const glow = b.createRadialGradient(135, 152, 4, 135, 152, 70); glow.addColorStop(0, "rgba(255,240,170,.9)"); glow.addColorStop(0.3, "rgba(255,190,110,.45)"); glow.addColorStop(1, "rgba(255,160,90,0)"); b.fillStyle = glow; b.fillRect(40, 70, 190, 130);
+    const sun = b.createLinearGradient(0, 130, 0, 174); sun.addColorStop(0, "#FFF3A8"); sun.addColorStop(1, "#FF8A4A"); b.fillStyle = sun; b.beginPath(); b.arc(135, 152, 21, 0, 7); b.fill();
+    [[160, 20, 9, 37, 17, "#5A2E7A", "#3A2260"], [172, 14, 6, 23, 9, "#3B2466", "#241848"]].forEach(([y0, a1, a2, p1, p2, c1, c2]) => { const mg = b.createLinearGradient(0, y0 - 30, 0, GY); mg.addColorStop(0, c1); mg.addColorStop(1, c2); b.fillStyle = mg;
+      b.beginPath(); b.moveTo(0, FH); for (let x = 0; x <= FW; x += 2) b.lineTo(x, y0 - a1 * Math.sin(x / p1) - a2 * Math.sin(x / p2 + 2)); b.lineTo(FW, FH); b.fill(); });
+    terr(b, A); const eg = b.createLinearGradient(0, 80, 0, FH); eg.addColorStop(0, "#9A6B3A"); eg.addColorStop(0.6, "#6B4423"); eg.addColorStop(1, "#3A2412"); b.fillStyle = eg; b.fill();
+    b.save(); terr(b, A); b.clip();
+    for (let i = 0; i < 420; i++) { const x = (i * 73) % FW, y = 85 + (i * 131) % 125; b.fillStyle = i % 3 ? "rgba(40,22,8,.28)" : "rgba(255,220,160,.16)"; b.beginPath(); b.ellipse(x, y, 0.6 + (i % 4) * 0.5, 0.4 + (i % 3) * 0.3, 0, 0, 7); b.fill(); }
+    b.lineJoin = "round"; b.beginPath(); for (let x = 0; x < FW; x++) x ? b.lineTo(x, A.h[x]) : b.moveTo(x, A.h[x]);
+    b.strokeStyle = "#1F7A2E"; b.lineWidth = 7; b.stroke(); b.strokeStyle = "#3FBF4F"; b.lineWidth = 4; b.stroke(); b.strokeStyle = "#9BEF7A"; b.lineWidth = 1; b.stroke();
+    b.restore();
+    A.br.forEach(k => { if (!k.alive) return;
+      if (k.k) { const kg = b.createLinearGradient(0, k.y, 0, k.y + C); kg.addColorStop(0, "#E0352B"); kg.addColorStop(1, "#7A0E0E"); b.fillStyle = kg; b.fillRect(k.x, k.y, C, C); b.strokeStyle = "#3A0505"; b.lineWidth = 0.5; b.strokeRect(k.x + 0.25, k.y + 0.25, C - 0.5, C - 0.5);
+        b.fillStyle = "#FFD23F"; b.beginPath(); b.arc(k.x + 3, k.y + 3.2, 1.5, 0, 7); b.fill(); b.fillStyle = "#3A0505"; b.fillRect(k.x + 2.7, k.y + 0.8, 0.6, 1.4); b.fillStyle = "rgba(255,255,255,.5)"; b.fillRect(k.x + 0.8, k.y + 0.8, 1.6, 0.5); return; }
+      const sg = b.createLinearGradient(k.x, k.y, k.x + C, k.y + C); sg.addColorStop(0, "#D5D9E2"); sg.addColorStop(0.5, "#A4AAB8"); sg.addColorStop(1, "#6E7586"); b.fillStyle = sg; b.fillRect(k.x, k.y, C, C);
+      b.strokeStyle = "rgba(40,44,58,.75)"; b.lineWidth = 0.5; b.strokeRect(k.x + 0.25, k.y + 0.25, C - 0.5, C - 0.5); b.beginPath(); b.moveTo(k.x, k.y + 3); b.lineTo(k.x + C, k.y + 3); const o = (k.y / C) % 2 ? 2 : 4; b.moveTo(k.x + o, k.y); b.lineTo(k.x + o, k.y + 3); b.moveTo(k.x + C - o, k.y + 3); b.lineTo(k.x + C - o, k.y + C); b.stroke();
+      b.fillStyle = "rgba(255,255,255,.45)"; b.fillRect(k.x + 0.6, k.y + 0.6, C - 1.2, 0.5); });
     A.dirty = false;
   }
-  const bevel = (g, x, y, w, h, col, down) => { g.fillStyle = col; g.fillRect(x, y, w, h); g.fillStyle = down ? "#000" : "#fff"; g.fillRect(x, y, w, 4); g.fillRect(x, y, 4, h); g.fillStyle = down ? "#fff" : "#000"; g.fillRect(x, y + h - 4, w, 4); g.fillRect(x + w - 4, y, 4, h); };
-  const SL = [{ y: 530, k: "ang", lab: "VINKEL", lo: 10, hi: 85, u: "°" }, { y: 620, k: "pw", lab: "KRUT", lo: 20, hi: 100, u: "" }];
+  const bevel = (g, x, y, w, h, col, down) => { g.fillStyle = col; g.fillRect(x, y, w, h); g.fillStyle = down ? "#5C626E" : "#fff"; g.fillRect(x, y, w, 3); g.fillRect(x, y, 3, h); g.fillStyle = down ? "#fff" : "#5C626E"; g.fillRect(x, y + h - 3, w, 3); g.fillRect(x + w - 3, y, 3, h); };
+  const SL = [{ y: 572, k: "ang", lab: "VINKEL", lo: 10, hi: 85, u: "°" }, { y: 648, k: "pw", lab: "KRUT", lo: 20, hi: 100, u: "" }];
   return {
     W, H, sayY: 120, limit: 180, hint: "Ställ in vinkel och krut, tryck ELD", hintDuo: "Turas om att skjuta",
-    how: [["🎚️", "Dra i reglagen för VINKEL och KRUT. Tryck sedan på ELD!"], ["⛰️", "Kulan ska över berget. Vinden ändras varje omgång, se pilarna."], ["✖️", "Krysset visar var ditt förra skott landade. Justera lite i taget."],
+    how: [["🎚️", "Dra i reglagen för VINKEL och KRUT. Tryck sedan på ELD!"], ["🌬️", "Vinden ändras varje omgång. Den orange pilen, flaggorna och molnen visar åt vilket håll det blåser."], ["✖️", "Krysset visar var ditt förra skott landade. Justera lite i taget."],
       ["💥", "Skjut hål i muren och träffa det röda krutlagret, då sprängs borgen och du vinner."], ["⏱️", "Tar tiden slut vinner den som har skjutit bort flest stenar."]],
     howDuo: [["👫", "Turas om. Den vänstra borgen skjuter först. Skicka skärmen mellan er."], ["🎚️", "Dra i reglagen för VINKEL och KRUT. Tryck sedan på ELD!"], ["⛰️", "Kulan ska över berget. Vinden ändras varje omgång."],
       ["💥", "Träffa det röda krutlagret i den andra borgen så vinner du. Två spelare ger inga poäng."]],
-    init(A){ A.buf = cv(); A.frm = cv(); build(A); A.ang = [50, 50]; A.pw = [60, 60]; A.turn = 0; A.phase = "aim"; A.shots = [0, 0]; A.dmg = [0, 0]; A.lastHit = [null, null]; A.win = null; A.wind = Math.round((Math.random() - 0.5) * 30); A.dirty = true; A.shell = null; A.trail = [];
+    init(A){ A.buf = document.createElement("canvas"); A.buf.width = FW * 4; A.buf.height = FH * 4; build(A); A.ang = [50, 50]; A.pw = [60, 60]; A.turn = 0; A.phase = "aim"; A.shots = [0, 0]; A.dmg = [0, 0]; A.lastHit = [null, null]; A.win = null; A.wind = Math.round((Math.random() - 0.5) * 30); A.dirty = true; A.shell = null; A.trail = [];
       A.cols = [A.col, A.mode === "duo" ? A.ocol : "#3B82F6"]; A.names = [A.name, A.mode === "duo" ? A.oname : "Datorn"]; },
     tap(A, x, y){ if (A.phase === "aim" && human(A) && x > 120 && x < 420 && y > 680 && y < 775) fire(A); },
     key(A, k){ if (A.phase === "aim" && human(A) && (k === " " || k === "Enter")) fire(A); },
@@ -2427,27 +2444,44 @@ SPX.castle = (() => {
     },
     draw(A, g){
       if (A.dirty) paint(A);
-      const f = A.frm.getContext("2d"); f.drawImage(A.buf, 0, 0);
+      g.drawImage(A.buf, 0, 0, W, 420);
+      const dv = A.el - (A.pe == null ? A.el : A.pe); A.pe = A.el; A.cx = (A.cx || 0) + A.wind * dv;
+      const ws = Math.abs(A.wind), dir = Math.sign(A.wind) || 1, wn = ws < 3 ? 0 : ws < 9 ? 1 : ws < 14 ? 2 : 3;
+      g.save(); g.beginPath(); g.rect(0, 0, W, 420); g.clip(); g.scale(2, 2);
+      [[40, 26, 1], [150, 46, 0.7], [230, 18, 0.85]].forEach(([x, y, sc], i) => { const cx = (((x + A.cx * 0.3 * (0.6 + i * 0.3)) % 340) + 340) % 340 - 35; g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); [[0, 0, 8], [9, -4, 10], [20, 0, 8], [10, 3, 9]].forEach(([dx, dy, r]) => { g.moveTo(cx + dx * sc + r * sc, y + dy * sc); g.arc(cx + dx * sc, y + dy * sc, r * sc, 0, 7); }); g.fill("nonzero"); });
+      if (wn) { g.lineCap = "round"; g.lineWidth = 1; for (let i = 0; i < 16; i++) { const x = (((i * 53 + A.cx * 2.4) % 300) + 300) % 300 - 15, y = 10 + (i * 37) % 125, l = 5 + ws * 0.9; g.strokeStyle = "rgba(255,255,255," + (0.35 + (i % 3) * 0.15) + ")"; g.beginPath(); g.moveTo(x, y); g.lineTo(x - dir * l, y); g.stroke(); } }
       for (let s = 0; s < 2; s++) { const c = A.can[s], a = A.ang[s] * Math.PI / 180, dx = (s ? -1 : 1) * Math.cos(a), dy = -Math.sin(a);
-        f.fillStyle = "#222"; for (let i = 0; i < 8; i++) f.fillRect(Math.round(c.x + dx * i) - 1, Math.round(c.y - 4 + dy * i) - 1, 2, 2);
-        f.fillStyle = "#663300"; f.fillRect(c.x - 3, c.y - 3, 6, 3); f.fillStyle = "#000"; f.fillRect(c.x - 3, c.y - 1, 2, 1); f.fillRect(c.x + 1, c.y - 1, 2, 1);
-        const fx = s ? FW - 5 : 3, fy = c.y - 22, wv = Math.floor(A.el * 4) % 2; f.fillStyle = "#EEEEEE"; f.fillRect(fx, fy, 1, 14); f.fillStyle = A.cols[s]; f.fillRect(fx + (s ? -7 : 1), fy + wv, 7, 4); f.fillStyle = "#fff"; f.fillRect(fx + (s ? -5 : 3), fy + 1 + wv, 2, 2);
-        const lh = A.lastHit[s]; if (lh) { f.fillStyle = A.cols[s]; for (let i = -2; i <= 2; i++) { f.fillRect(Math.round(lh.x) + i, Math.round(lh.y) + i, 1, 1); f.fillRect(Math.round(lh.x) + i, Math.round(lh.y) - i, 1, 1); } } }
-      A.trail.forEach((p, i) => { if (i % 3 === 0) { f.fillStyle = "rgba(255,255,255,.7)"; f.fillRect(Math.round(p[0]), Math.round(p[1]), 1, 1); } });
-      if (A.shell) { f.fillStyle = "#000"; f.fillRect(Math.round(A.shell.x) - 1, Math.round(A.shell.y) - 1, 3, 3); f.fillStyle = "#fff"; f.fillRect(Math.round(A.shell.x) - 1, Math.round(A.shell.y) - 1, 1, 1); }
-      const bm = A.boomAt; if (bm && bm.t < (bm.big ? 1.6 : 0.5)) { const k = bm.t / (bm.big ? 1.6 : 0.5), r = Math.round((bm.big ? 46 : 11) * (0.3 + 0.7 * k)); [["#FF4400", r], ["#FFAA00", r * 0.7], ["#FFFF66", r * 0.4]].forEach(([c, rr]) => { f.fillStyle = c; for (let y = -rr; y <= rr; y++) { const w = Math.floor(Math.sqrt(rr * rr - y * y)); if ((y + Math.floor(bm.t * 30)) % 3 || rr < 4) f.fillRect(Math.round(bm.x) - w, Math.round(bm.y + y), w * 2, 1); } }); }
-      g.imageSmoothingEnabled = false; g.drawImage(A.frm, 0, 0, W, 420); g.imageSmoothingEnabled = true;
-      /* panel i Workbench-stil */
-      g.fillStyle = "#0055AA"; g.fillRect(0, 420, W, H - 420); g.fillStyle = "#fff"; g.fillRect(0, 420, W, 4); g.fillStyle = "#FF8800"; g.fillRect(0, 424, W, 4);
-      const s = A.turn, mine = human(A), ws = Math.abs(A.wind), arr = ws < 3 ? "–" : (A.wind > 0 ? "→" : "←").repeat(ws < 9 ? 1 : ws < 14 ? 2 : 3);
-      g.font = FONT; g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = A.cols[s]; g.fillRect(16, 444, 22, 22); g.fillStyle = "#fff"; g.strokeStyle = "#fff"; g.lineWidth = 2; g.strokeRect(16, 444, 22, 22);
-      g.fillText(A.win != null ? A.names[A.win].toUpperCase() + " VANN!" : A.phase === "ai" ? "DATORN SIKTAR..." : A.phase === "aim" ? (A.mode === "duo" ? A.names[s].toUpperCase() + "S TUR" : "DIN TUR") : "SKOTT " + A.shots[s], 48, 456);
-      g.textAlign = "right"; g.fillStyle = "#FF8800"; g.fillText("VIND " + arr + " " + ws, W - 16, 456);
-      SL.forEach(sl => { const v = A[sl.k][s], k = (v - sl.lo) / (sl.hi - sl.lo); g.textAlign = "left"; g.fillStyle = "#fff"; g.font = FONT; g.fillText(sl.lab, 70, sl.y - 34); g.textAlign = "right"; g.fillStyle = "#FF8800"; g.fillText(v + sl.u, 470, sl.y - 34);
-        bevel(g, 62, sl.y - 12, 416, 24, "#000", true); g.fillStyle = "#003377"; g.fillRect(70, sl.y - 4, 400, 8); g.fillStyle = "#fff"; for (let i = 0; i <= 10; i++) g.fillRect(70 + i * 40 - 1, sl.y - 4, 2, 8);
-        bevel(g, 70 + k * 400 - 16, sl.y - 22, 32, 44, mine && A.phase === "aim" ? "#FF8800" : "#8899AA", false); });
-      const on = mine && A.phase === "aim"; bevel(g, 120, 684, 300, 88, on ? "#FF8800" : "#6688AA", !on); g.fillStyle = on ? "#000" : "#CCDDEE"; g.textAlign = "center"; g.font = "bold 40px 'Courier New', Courier, monospace"; g.fillText("ELD!", W / 2, 729);
-      g.font = "bold 15px 'Courier New', Courier, monospace"; g.fillStyle = "#fff"; g.textAlign = "left"; g.fillText(A.names[0].toUpperCase() + " " + A.dmg[0], 16, 784); g.textAlign = "right"; g.fillText(A.dmg[1] + " " + A.names[1].toUpperCase(), W - 16, 784);
+        g.save(); g.translate(c.x, c.y - 4); g.rotate(Math.atan2(dy, dx)); g.fillStyle = "#1B1E27"; spRR(g, -2, -2.2, 12, 4.4, 1.6); g.fill(); g.fillStyle = "#565E70"; g.fillRect(8.5, -2.6, 1.6, 5.2); g.fillStyle = "rgba(255,255,255,.3)"; g.fillRect(-1, -1.6, 9, 0.8); g.restore();
+        g.fillStyle = "#7A4B2A"; spRR(g, c.x - 4.5, c.y - 4, 9, 3.6, 1); g.fill(); g.fillStyle = "#2A1A10"; [-2.6, 2.6].forEach(o => { g.beginPath(); g.arc(c.x + o, c.y - 1, 1.7, 0, 7); g.fill(); });
+        const fx = s ? FW - 5 : 4, fy = c.y - 26, L = wn ? 6 + ws * 0.55 : 3, wv = Math.sin(A.el * (4 + ws * 0.5) + s) * (wn ? 1.4 : 0.3);
+        g.strokeStyle = "#E8ECF4"; g.lineWidth = 1; g.beginPath(); g.moveTo(fx, fy - 1); g.lineTo(fx, fy + 16); g.stroke();
+        g.fillStyle = A.cols[s]; g.beginPath(); g.moveTo(fx, fy); if (wn) { g.quadraticCurveTo(fx + dir * L * 0.5, fy + wv, fx + dir * L, fy + 2.5 + wv); g.quadraticCurveTo(fx + dir * L * 0.5, fy + 5 - wv, fx, fy + 5); } else { g.lineTo(fx + 2.5, fy + 2); g.lineTo(fx + 1.5, fy + 8 + wv); g.lineTo(fx, fy + 6); } g.fill();
+        const lh = A.lastHit[s]; if (lh) { [["#fff", 2.2], [A.cols[s], 1.1]].forEach(([col, w]) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(lh.x - 3, lh.y - 3); g.lineTo(lh.x + 3, lh.y + 3); g.moveTo(lh.x - 3, lh.y + 3); g.lineTo(lh.x + 3, lh.y - 3); g.stroke(); }); } }
+      A.trail.forEach((p, i, t) => { if (i % 2) return; g.fillStyle = "rgba(255,255,255," + (0.25 + 0.6 * i / t.length) + ")"; g.beginPath(); g.arc(p[0], p[1], 0.8, 0, 7); g.fill(); });
+      if (A.shell) { g.fillStyle = "#0E1016"; g.beginPath(); g.arc(A.shell.x, A.shell.y, 2.2, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.arc(A.shell.x - 0.7, A.shell.y - 0.7, 0.7, 0, 7); g.fill(); }
+      const bm = A.boomAt; if (bm && bm.t < (bm.big ? 1.6 : 0.5)) { const k = bm.t / (bm.big ? 1.6 : 0.5), r = (bm.big ? 50 : 12) * (0.3 + 0.7 * k), eg = g.createRadialGradient(bm.x, bm.y, 0, bm.x, bm.y, r);
+        eg.addColorStop(0, "rgba(255,255,220," + (1 - k * 0.6) + ")"); eg.addColorStop(0.35, "rgba(255,190,60," + (1 - k * 0.7) + ")"); eg.addColorStop(0.7, "rgba(240,80,20," + (0.8 - k * 0.7) + ")"); eg.addColorStop(1, "rgba(80,30,10,0)"); g.fillStyle = eg; g.beginPath(); g.arc(bm.x, bm.y, r, 0, 7); g.fill(); }
+      g.restore();
+      /* vindpilar i himlen */
+      for (let i = 0; i < wn; i++) { const x = W / 2 + dir * ((i - (wn - 1) / 2) * 30 + ((A.el * 26) % 30) - 15), y = 30; g.globalAlpha = 0.75; g.strokeStyle = "#fff"; g.lineWidth = 6; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(x - dir * 9, y - 12); g.lineTo(x + dir * 5, y); g.lineTo(x - dir * 9, y + 12); g.stroke(); } g.globalAlpha = 1;
+      /* panel i grå 3D-stil som Falcons skrivbord */
+      const F = (px, w) => (w || 800) + " " + px + "px system-ui, sans-serif";
+      g.fillStyle = "#C3C7CE"; g.fillRect(0, 420, W, H - 420); g.fillStyle = "#fff"; g.fillRect(0, 420, W, 3); g.fillStyle = "#5C626E"; g.fillRect(0, H - 3, W, 3);
+      const s = A.turn, mine = human(A);
+      g.textBaseline = "middle"; g.textAlign = "left"; bevel(g, 14, 434, 26, 26, A.cols[s], false); g.fillStyle = "#14171F"; g.font = F(21);
+      g.fillText(A.win != null ? A.names[A.win] + " vann!" : A.phase === "ai" ? "Datorn siktar..." : A.phase === "aim" ? (A.mode === "duo" ? A.names[s] + "s tur" : "Din tur") : "Skott " + A.shots[s], 50, 448);
+      /* vindmätare: pilen pekar dit vinden blåser, längden visar styrkan */
+      g.font = F(17); g.fillText("VIND", 16, 497); bevel(g, 76, 474, 330, 46, "#8B919D", true); g.fillStyle = "#14171F"; g.fillRect(240, 479, 2, 36);
+      if (!wn) { g.fillStyle = "#fff"; g.textAlign = "center"; g.font = F(17); g.fillText("nästan vindstilla", 241, 498); }
+      else { const len = 34 + ws / 18 * 112, x0 = 241, x1 = x0 + dir * len, y = 497; g.fillStyle = "#FF7A1A"; g.strokeStyle = "#14171F"; g.lineWidth = 2.5; g.lineJoin = "round";
+        g.beginPath(); g.moveTo(x0, y - 7); g.lineTo(x1 - dir * 20, y - 7); g.lineTo(x1 - dir * 20, y - 17); g.lineTo(x1, y); g.lineTo(x1 - dir * 20, y + 17); g.lineTo(x1 - dir * 20, y + 7); g.lineTo(x0, y + 7); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < 3; i++) { const o = ((A.el * 40 + i * (len - 24) / 3) % (len - 24)); g.fillRect(x0 + dir * (4 + o) - 2, y - 4, 4, 8); } }
+      g.textAlign = "center"; g.fillStyle = "#14171F"; g.font = F(26); g.fillText(String(ws), 468, 489); g.font = F(13, 700); g.fillText(!wn ? "stilla" : dir > 0 ? "åt höger →" : "← åt vänster", 468, 510);
+      SL.forEach(sl => { const v = A[sl.k][s], k = (v - sl.lo) / (sl.hi - sl.lo); g.textAlign = "left"; g.fillStyle = "#14171F"; g.font = F(18); g.fillText(sl.lab, 70, sl.y - 32); g.textAlign = "right"; g.fillText(v + sl.u, 470, sl.y - 32);
+        bevel(g, 62, sl.y - 11, 416, 22, "#8B919D", true); g.fillStyle = "#5C626E"; for (let i = 0; i <= 10; i++) g.fillRect(70 + i * 40 - 1, sl.y - 4, 2, 8);
+        bevel(g, 70 + k * 400 - 17, sl.y - 22, 34, 44, mine && A.phase === "aim" ? "#3B6FE0" : "#A9AFBB", false); g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(70 + k * 400 - 1, sl.y - 12, 2, 24); });
+      const on = mine && A.phase === "aim"; bevel(g, 120, 692, 300, 80, on ? "#E0352B" : "#A9AFBB", !on); g.fillStyle = on ? "#fff" : "#6B717C"; g.textAlign = "center"; g.font = F(38, 900); g.fillText("ELD!", W / 2, 733);
+      g.font = F(14, 700); g.fillStyle = "#14171F"; g.textAlign = "left"; g.fillText(A.names[0] + " " + A.dmg[0], 16, 786); g.textAlign = "right"; g.fillText(A.dmg[1] + " " + A.names[1], W - 16, 786);
     },
     hud(A){ return "Kanonborgen · skott " + A.shots[0]; },
     result(A){
