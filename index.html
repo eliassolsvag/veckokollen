@@ -1069,11 +1069,13 @@ function viewJag(){
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const PUSH_REL = { v: "2.10", d: "2026-12-07", items: [
+const PUSH_REL = { v: "2.11", d: "2026-12-07", items: [
     "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.10", d: "2026-12-07", items: [
+    "Ingen daglig gräns för spel längre. Du kan spela så länge du har mynt, och tjäna fler när de tar slut."] },
   { v: "2.9", d: "2026-12-07", items: [
     "Mynt: du får 1 mynt för varje klar uppgift, läxpass, övning och Grej of the Day. Ett spel kostar 1 mynt, och mynten sparas till nästa dag.",
     "Hänga gubbe är alltid gratis. Fem klarade ord ger 1 mynt.",
@@ -1676,7 +1678,7 @@ function viewForalder(){
 /* ---------- Spel: varje klar uppgift låser upp en omgång, högst tre om dagen, högst tre minuter per omgång ----------
    Topplistan delas via tabellen board: en rad per barn med veckans summor, rekord och bästa varvet i Banracet.
    Föräldrar provspelar. Inget sparas för dem. */
-const SP_MAX = 5, SP_PB = 5, SP_BANK = 20, SP_HANG = 5;
+const SP_PB = 5, SP_BANK = 20, SP_HANG = 5;
 const SP_COL = { k1: "#E8502A", k2: "#D6337F" };
 const SPG = {
   race:  { name: "Banracet", icon: "🏎️", desc: "Tre varv runt banan. Akta oljefläckarna! Du kör mot syskonets bästa varv." },
@@ -1710,7 +1712,7 @@ function coinAdd(key){
 }
 function spLeft(){
   const a = spBank(), used = a.day === iso(today()) ? a.n : 0, coins = a.coins || 0;
-  return { coins, used, left: used >= SP_MAX ? 0 : coins };
+  return { coins, used, left: coins };
 }
 const coinHtml = n => '<span class="coinc"><i class="coin" aria-hidden="true"></i>' + n + "</span>";
 function weekSum(k, mon){ const o = (st.pl || {})[k] || {}, m0 = parse(mon); let s = 0; for (let i = 0; i < 7; i++) s += o[iso(addDays(m0, i))] || 0; return s; }
@@ -1759,8 +1761,8 @@ function spFmt(id, v){ return id === "race" ? spSec(v / 1000) : id === "snake" ?
 function viewSpel(){
   let h = header();
   const real = spReal(), L = spLeft(), a = spOf(), b = boardStats();
-  if (real) h += '<div class="sp-tok' + (L.left ? " on" : "") + '"><b>' + coinHtml(L.coins) + " mynt" + (L.used >= SP_MAX ? " · dagens " + SP_MAX + " spel är spelade" : L.coins ? " att spela för" : " · klara en uppgift eller övning") +
-    "</b><span>Ett spel kostar 1 mynt. Du får 1 mynt för varje klar uppgift, läxpass, övning och Grej of the Day. Hänga gubbe är gratis, och " + SP_HANG + " klarade ord ger 1 mynt. " + L.used + " av högst " + SP_MAX + " spel spelade i dag.</span></div>";
+  if (real) h += '<div class="sp-tok' + (L.left ? " on" : "") + '"><b>' + coinHtml(L.coins) + " mynt" + (L.coins ? " att spela för" : " · klara en uppgift eller övning") +
+    "</b><span>Ett spel kostar 1 mynt. Du får 1 mynt för varje klar uppgift, läxpass, övning och Grej of the Day. Hänga gubbe är gratis, och " + SP_HANG + " klarade ord ger 1 mynt. Du kan spela så länge du har mynt.</span></div>";
   else h += '<div class="sp-tok"><b>Provspela</b><span>Som förälder provspelar du. Inget sparas och inga poäng räknas.</span></div>';
   h += '<div class="sec"><h3>Spelen</h3><div class="sp-games">' + SPL.map(id => {
     const g = SPG[id], rec = real && (a.best || {})[id] ? spFmt(id, a.best[id]) : "", none = id === "hang" && !SPX.hang.count(st.kid), free = id === "hang", dis = (real && !free && !L.left) || none ? " disabled" : "";
@@ -1876,7 +1878,7 @@ function spEnd(){
     (A.real && A.mode !== "duo" ? '<div class="sp-pts">+' + gp + " spelpoäng</div>" + (pb ? '<p class="sp-pb">Nytt personbästa! +' + SP_PB + " extra</p>" : first ? '<p class="sp-pb">Ditt första rekord!</p>' : "")
       : A.mode === "duo" ? '<p class="sp-note">Två spelare ger inga poäng.</p>' : '<p class="sp-note">Provspel. Inget sparas.</p>') +
     (won ? '<p class="sp-pb">' + coinHtml("+1") + " mynt för " + SP_HANG + " klarade ord!</p>" : "") +
-    (A.real ? '<p class="sp-note">Du har ' + coinHtml(L2.coins) + " mynt." + (L2.used >= SP_MAX ? " Dagens " + SP_MAX + " spel är spelade." : !L2.coins ? " Klara en uppgift eller övning för fler." : "") + "</p>" : "") +
+    (A.real ? '<p class="sp-note">Du har ' + coinHtml(L2.coins) + " mynt." + (!L2.coins ? " Klara en uppgift eller övning för fler." : "") + "</p>" : "") +
     '<button class="btn" type="button" data-sp="close">Klar</button></div>';
   m.classList.add("on");
 }
