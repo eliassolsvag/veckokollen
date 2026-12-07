@@ -1152,6 +1152,7 @@ const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
     "Första versionen: läxor, sysslor, rutiner, kalender, övningsspel och Grej of the Day."] }]);
 const VSEEN = "veckokollen-sett-version";
 const relDate = d => { const p = d.split("-").map(Number); return (p[2] ? p[2] + " " : "") + MON[p[1] - 1] + " " + p[0]; };
+RELEASES.sort((x, y) => { const p = x.v.split(".").map(Number), q = y.v.split(".").map(Number); return q[0] - p[0] || q[1] - p[1]; });
 const verSeen = () => { try { return localStorage.getItem(VSEEN) === RELEASES[0].v; } catch (e) { return true; } };
 function verHtml(){
   const r = RELEASES[0];
