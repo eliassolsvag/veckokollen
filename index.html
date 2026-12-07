@@ -300,6 +300,17 @@ nav button[aria-current="page"]{background:var(--kid-soft);box-shadow:inset 0 -4
 .sp-card{background:var(--surface);color:var(--ink);border-radius:22px;padding:24px 22px;max-width:360px;width:100%;text-align:center}
 .sp-card h2{margin:4px 0 6px;font-family:var(--display)} .sp-card p{margin:6px 0} .sp-big-ic{font-size:44px}
 .sp-pts{font-size:34px;font-weight:800;color:var(--kid);margin:10px 0 2px;font-family:var(--display)} .sp-pb{font-weight:700;color:var(--good)}
+.sp-card{animation:sppop .45s cubic-bezier(.2,1.5,.4,1) both} .sp-card.lose{animation:sppop .3s both,spshk .5s .3s}
+.sp-card.win .sp-big-ic{animation:spbnc 1s ease-in-out infinite} .sp-card.win h2{color:var(--kid)}
+.sp-q{font-style:italic;font-weight:700;font-size:17px;margin:10px 4px}
+.sp-conf{position:absolute;inset:0;overflow:hidden;pointer-events:none} .sp-conf i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;animation:spfall 2.2s linear infinite}
+#sp-t.hot{color:#FF6B7A;animation:sphot .5s ease-in-out infinite}
+@keyframes sppop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes spshk{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px) rotate(-1.5deg)}40%{transform:translateX(9px) rotate(1.5deg)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes spbnc{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-10px) rotate(6deg)}}
+@keyframes spfall{to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes sphot{50%{transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.sp-card,.sp-card.lose,.sp-card.win .sp-big-ic,#sp-t.hot{animation:none}.sp-conf{display:none}}
 .sp-card .btn{width:100%;margin-top:12px} .sp-card .btn.plain{margin-top:8px}
 .sp-how{list-style:none;padding:0;margin:12px 0 4px;text-align:left}
 .sp-how li{display:flex;gap:10px;padding:7px 0;font-size:15px;line-height:1.4;border-top:1px solid var(--line)} .sp-how li:first-child{border-top:0}
@@ -1069,11 +1080,14 @@ function viewJag(){
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const PUSH_REL = { v: "2.14", d: "2026-12-07", items: [
+const PUSH_REL = { v: "2.15", d: "2026-12-07", items: [
     "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.14", d: "2026-12-07", items: [
+    "Spelen har fått mer liv: repliker som en actionhjälte, flygande poäng, blixtar och en riktig final när du vinner eller förlorar.",
+    "Efter varje spel kan du trycka Spela igen eller Revansch direkt, om du har mynt kvar."] },
   { v: "2.13", d: "2026-12-07", items: [
     "Nytt spel: Tanks. Två stridsvagnar med styrspak och studsande skott, mot datorn eller två spelare på samma skärm.",
     "Nytt spel: Tegel. Studsa bollen och krossa tegel i tre minuter."] },
@@ -1849,13 +1863,48 @@ addEventListener("keyup", e => { if (A) A.keys[e.key] = false; });
 document.addEventListener("click", e => { const b = e.target.closest("[data-sp]"); if (!b || !A) return;
   if (b.dataset.sp === "go") spGo();
   else if (b.dataset.sp === "quit" && A.state === "intro") spClose();
-  else if (b.dataset.sp === "quit" && A.state !== "end") { A.done = "quit"; if (A.state === "cd") A.state = "run"; }
+  else if (b.dataset.sp === "quit" && A.state === "fin") spEnd();
+  else if (b.dataset.sp === "quit" && A.state !== "end") { A.done = "quit"; if (A.state === "cd") A.state = "run"; A.freeze = 0; }
+  else if (b.dataset.sp === "again") { const id = A.id, mode = A.mode; spClose(); spStart(id, mode); spGo(); }
   else if (b.dataset.sp === "close") spClose(); });
+/* Repliker i actionhjälte-stil. Egna, barnvänliga, på svenska. */
+const SPQ = {
+  start: ["Nu kör vi!", "Lås och ladda!", "Showtime!", "Dags att visa vem som bestämmer!", "Motorerna varma? Kör!", "Ingen nåd. Bara bus!", "Okej hjälte, din tur!"],
+  good: ["Pang!", "Mitt i prick!", "Där satt den!", "Smaka på den!", "För snabb för dig!", "Bom-schakalaka!", "Tack och hej!", "Kom igen då!", "Snyggt jobbat, partner!", "Så gör proffsen!", "Vem är chefen? Jag är chefen!", "Lätt som en plätt!"],
+  bad: ["Aj aj aj!", "Oj då...", "Det där kändes.", "Vem la den där?", "Mayday! Mayday!", "Hoppsan!", "Bara en skråma!", "Det där såg ingen, va?", "Nu blev jag arg!", "Jag skyller på styrspaken."],
+  win: ["För lätt. Nästa!", "Hasta la läxa, baby!", "Yippie-ka-yay, mattetal!", "Ingen stoppar den som gjort läxan.", "Det där var bara uppvärmningen.", "Uppdrag slutfört. Dags för popcorn.", "Jag har en fråga: vem är näst bäst?", "Kalla mig Mästaren. Eller kalla mig till middag.",
+    "Jag kom för att plugga och vinna. Pluggandet är redan klart.", "Legender föds inte. De gör sina uppgifter först.", "Så där ja. Någon som vill ha autograf?", "Solglasögon på. Jobbet är klart."],
+  lose: ["Jag kommer tillbaka. Efter nästa läxa.", "Det var inte jag, det var styrspaken.", "Bara en skråma!", "Planen var bra. Utförandet... sådär.", "Det är inte över förrän jag har vunnit.", "Hjältar ger inte upp. De tar en macka och försöker igen.", "Revansch. Nu.",
+    "Okej, det där var uppvärmning.", "Nästa gång använder jag båda händerna.", "Till och med actionhjältar ramlar i första scenen."],
+  ok: ["Inte illa, partner.", "Godkänt. Men vi vet att du kan bättre.", "Stabilt. Nu växlar vi upp.", "En hjälte tränar varje dag.", "Nära nu. En gång till!"]
+};
+const spPick = (A, k) => { const l = SPQ[k] || SPQ.good; let t; do t = l[Math.floor(Math.random() * l.length)]; while (l.length > 1 && t === A.lastSay); A.lastSay = t; return t; };
+function spSay(A, kind, txt, force){ if (!force && A.sayCd > 0) return; A.say = { txt: txt || spPick(A, kind), t: 0, col: kind === "bad" || kind === "lose" ? "#FF6B7A" : kind === "good" || kind === "win" ? "#FFE066" : "#fff", big: !!force }; A.sayCd = 2.2; }
+function spFloat(A, x, y, txt, col){ A.fl = A.fl || []; A.fl.push({ x, y, txt, col: col || "#fff", t: 0 }); }
+const spBack = t => { t = Math.min(1, t) - 1; return t * t * (2.7 * t + 1.7) + 1; };
+function spText(g, txt, x, y, px, col, mw){
+  g.font = "900 " + px + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  const ws = txt.split(" "), ls = []; let l = ""; ws.forEach(w => { if (l && g.measureText(l + " " + w).width > mw) { ls.push(l); l = w; } else l = l ? l + " " + w : w; }); ls.push(l);
+  ls.forEach((s, i) => { const yy = y + (i - (ls.length - 1) / 2) * px * 1.12; g.lineWidth = px * 0.28; g.strokeStyle = "#0B1626"; g.strokeText(s, x, yy); g.fillStyle = col; g.fillText(s, x, yy); });
+}
+function spOverlay(A, g, X, dt){
+  A.sayCd = Math.max(0, (A.sayCd || 0) - dt);
+  if (A.fl && A.fl.length) { A.fl.forEach(f => { f.t += dt; g.globalAlpha = Math.max(0, 1 - f.t / 0.9); spText(g, f.txt, f.x, f.y - f.t * 46, 22 * (0.6 + 0.4 * spBack(f.t * 5)), f.col, 300); }); g.globalAlpha = 1; A.fl = A.fl.filter(f => f.t < 0.9); }
+  if (A.flash && A.flash.t > 0) { g.globalAlpha = Math.min(0.5, A.flash.t * 1.6); g.fillStyle = A.flash.c; g.fillRect(0, 0, X.W, X.H); g.globalAlpha = 1; A.flash.t -= dt; }
+  const s = A.say; if (s) { s.t += dt; const life = s.big ? 2.2 : 1.5; if (s.t > life) A.say = null; else { const px = (s.big ? 54 : s.txt.length > 20 ? 26 : 34) * spBack(s.t * 4.5);
+      g.save(); g.globalAlpha = Math.min(1, (life - s.t) * 3); g.translate(X.W / 2, (X.sayY || X.H * 0.36) + Math.sin(s.t * 9) * 3); g.rotate(-0.05 + Math.sin(s.t * 7) * 0.015); if (px > 2) spText(g, s.txt, 0, 0, px, s.col, X.W - 60); g.restore(); } }
+}
+function spMood(A, r){ const t = r.title || ""; return A.done === "quit" ? "ok" : /Datorn vann|Ej i mål/.test(t) ? "lose" : /Du vann|Seger|sprängd|I mål|vann!/.test(t) ? "win" : r.pts >= 6 ? "win" : r.pts <= 2 ? "lose" : "ok"; }
 function spLoop(ts){
   if (!A) return;
   const X = SPX[A.id], dt = A.last ? Math.min(0.05, (ts - A.last) / 1000) : 0; A.last = ts;
-  if (A.state === "cd") { A.cd -= dt; if (A.cd <= 0) A.state = "run"; }
-  else if (A.state === "run") { if (!A.done) { A.el += dt; X.step(A, dt); if (A.el >= X.limit) A.done = A.done || "time"; } if (A.done) spEnd(); }
+  if (A.state === "cd") { A.cd -= dt; if (A.cd <= 0) { A.state = "run"; spSay(A, "start", null, false); A.flash = { c: "#fff", t: 0.18 }; } }
+  else if (A.state === "run") {
+    if (A.freeze > 0) A.freeze -= dt; else if (!A.done) { A.el += dt; X.step(A, dt); if (A.el >= X.limit) A.done = A.done || "time"; if (!A.warned && X.limit - A.el <= 10 && !A.done) { A.warned = 1; spSay(A, "x", "10 sekunder kvar!", false); } }
+    if (A.done) { A.res = X.result(A); A.mood = spMood(A, A.res);
+      if (A.done === "quit") spEnd(); else { A.state = "fin"; A.fin = A.mood === "ok" ? 1.0 : 1.7; A.sayCd = 0; spSay(A, A.mood, A.mood === "win" ? (A.mode === "duo" ? "MATCHEN ÄR SLUT!" : "SEGER!") : A.mood === "lose" ? "GAME OVER" : "TIDEN ÄR UTE!", true);
+        if (A.mood === "lose") { A.flash = { c: "#FF2244", t: 0.4 }; A.shake = 0.6; } else A.flash = { c: "#fff", t: 0.25 }; } } }
+  else if (A.state === "fin") { A.fin -= dt; A.ft = (A.ft || 0) - dt; if (A.mood === "win" && A.ft <= 0) { A.ft = 0.11; fxBurst(A, Math.random() * X.W, Math.random() * X.H * 0.7, ["#FFD23F", "#FF4D6D", "#4ADE80", "#38BDF8", "#fff"][Math.floor(Math.random() * 5)], 18, 260); } if (A.fin <= 0) spEnd(); }
   if (!A) return;
   const g = A.g, k = A.s * A.dpr; A.shake = Math.max(0, (A.shake || 0) - dt);
   g.setTransform(k, 0, 0, k, A.shake ? (Math.random() - 0.5) * 14 * k * Math.min(1, A.shake * 4) : 0, A.shake ? (Math.random() - 0.5) * 14 * k * Math.min(1, A.shake * 4) : 0); X.draw(A, g);
@@ -1863,16 +1912,20 @@ function spLoop(ts){
     A.fx.forEach(p => { g.globalAlpha = Math.max(0, p.l / p.m); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }); g.globalAlpha = 1; }
   g.setTransform(k, 0, 0, k, 0, 0);
   if (A.state === "cd") {
-    g.fillStyle = "rgba(10,20,35,.55)"; g.fillRect(0, 0, X.W, X.H);
-    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "800 120px system-ui, sans-serif"; g.fillText(String(Math.ceil(A.cd)), X.W / 2, X.H / 2 - 30);
-    g.font = "700 24px system-ui, sans-serif"; g.fillText(A.mode === "duo" && X.hintDuo ? X.hintDuo : X.hint, X.W / 2, X.H / 2 + 70);
+    const n = Math.ceil(A.cd), fr = n - A.cd, cy = X.H / 2 - 30;
+    g.fillStyle = "rgba(10,20,35,.6)"; g.fillRect(0, 0, X.W, X.H);
+    g.lineCap = "round"; g.strokeStyle = "rgba(255,255,255,.15)"; g.lineWidth = 12; g.beginPath(); g.arc(X.W / 2, cy, 104, 0, 7); g.stroke();
+    g.save(); g.shadowColor = A.col; g.shadowBlur = 24; g.strokeStyle = A.col; g.beginPath(); g.arc(X.W / 2, cy, 104, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ((3 - A.cd) / 3)); g.stroke(); g.restore();
+    g.globalAlpha = fr > 0.8 ? (1 - fr) * 5 : 1; spText(g, String(n), X.W / 2, cy + 4, 130 * spBack(fr * 3.2), "#fff", 400); g.globalAlpha = 1;
+    spText(g, A.mode === "duo" && X.hintDuo ? X.hintDuo : X.hint, X.W / 2, cy + 170, 22, "#fff", X.W - 50);
   }
-  const left = Math.max(0, X.limit - A.el); document.getElementById("sp-t").textContent = Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0");
+  if (A.state !== "intro") spOverlay(A, g, X, dt);
+  const left = Math.max(0, X.limit - A.el), tEl = document.getElementById("sp-t"); tEl.textContent = Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0"); tEl.classList.toggle("hot", left <= 10 && A.state === "run");
   document.getElementById("sp-s").textContent = X.hud(A);
   if (A.state !== "end") requestAnimationFrame(spLoop);
 }
 function spEnd(){
-  const X = SPX[A.id], r = X.result(A); A.state = "end";
+  const X = SPX[A.id], r = A.res || X.result(A), mood = A.mood || "ok"; A.state = "end";
   let bonus = 0, pb = false, first = false, gp = 0, won = 0;
   if (A.real && A.mode !== "duo") {
     const a = spOf(A.kid), best = a.best || (a.best = {}), prev = best[A.id];
@@ -1883,15 +1936,19 @@ function spEnd(){
     if (A.id === "hang" && A.solved >= SP_HANG) for (let i = 1; i <= 2; i++) if (coinAdd("hang" + i)) { won = 1; break; }
     save(); cloudSoon(300);
   }
-  const L2 = A.real ? spLeft() : null;
-  const m = document.getElementById("sp-m");
-  m.innerHTML = '<div class="sp-card"><div class="sp-big-ic" aria-hidden="true">' + SPG[A.id].icon + "</div><h2>" + esc(r.title) + "</h2><p>" + r.lines.map(esc).join("<br>") + "</p>" +
-    (A.real && A.mode !== "duo" ? '<div class="sp-pts">+' + gp + " spelpoäng</div>" + (pb ? '<p class="sp-pb">Nytt personbästa! +' + SP_PB + " extra</p>" : first ? '<p class="sp-pb">Ditt första rekord!</p>' : "")
+  const L2 = A.real ? spLeft() : null, again = !A.real || A.id === "hang" || L2.left > 0, party = mood === "win" || pb || first;
+  const m = document.getElementById("sp-m"), cols = ["#FFD23F", "#FF4D6D", "#4ADE80", "#38BDF8", "#A78BFA", "#FF8A3D"];
+  m.innerHTML = (party ? '<div class="sp-conf" aria-hidden="true">' + Array.from({ length: 44 }, (_, i) => '<i style="left:' + (i * 37 % 100) + "%;background:" + cols[i % 6] + ";animation-delay:" + (i % 11) * 0.13 + "s;animation-duration:" + (1.8 + (i % 5) * 0.3) + 's"></i>').join("") + "</div>" : "") +
+    '<div class="sp-card ' + mood + '"><div class="sp-big-ic" aria-hidden="true">' + (mood === "win" ? "🏆" : mood === "lose" ? "💥" : SPG[A.id].icon) + "</div><h2>" + esc(r.title) + "</h2><p>" + r.lines.map(esc).join("<br>") + "</p>" +
+    (A.done === "quit" ? "" : '<p class="sp-q">”' + esc(spPick(A, mood)) + "”</p>") +
+    (A.real && A.mode !== "duo" ? '<div class="sp-pts">+<span id="sp-n">0</span> spelpoäng</div>' + (pb ? '<p class="sp-pb">⭐ Nytt personbästa! +' + SP_PB + " extra</p>" : first ? '<p class="sp-pb">⭐ Ditt första rekord!</p>' : "")
       : A.mode === "duo" ? '<p class="sp-note">Två spelare ger inga poäng.</p>' : '<p class="sp-note">Provspel. Inget sparas.</p>') +
     (won ? '<p class="sp-pb">' + coinHtml("+1") + " mynt för " + SP_HANG + " klarade ord!</p>" : "") +
     (A.real ? '<p class="sp-note">Du har ' + coinHtml(L2.coins) + " mynt." + (!L2.coins ? " Klara en uppgift eller övning för fler." : "") + "</p>" : "") +
-    '<button class="btn" type="button" data-sp="close">Klar</button></div>';
+    (again ? '<button class="btn" type="button" data-sp="again">' + (mood === "lose" ? "Revansch!" : "Spela igen") + (A.real && A.id !== "hang" ? " · " + coinHtml(1) : "") + "</button>" : "") +
+    '<button class="btn ' + (again ? "plain" : "") + '" type="button" data-sp="close">Klar</button></div>';
   m.classList.add("on");
+  const n = document.getElementById("sp-n"); if (n) { let v = 0; const iv = setInterval(() => { v = Math.min(gp, v + Math.max(1, Math.ceil(gp / 12))); if (document.body.contains(n)) n.textContent = v; if (v >= gp) clearInterval(iv); }, 60); if (!gp) n.textContent = "0"; }
 }
 function spClose(){
   if (!A) return;
@@ -1950,7 +2007,7 @@ SPX.race = (() => {
       else { s = (A.keys.ArrowRight ? 1 : 0) - (A.keys.ArrowLeft ? 1 : 0); gas = !!(A.keys.ArrowUp || A.keys.ArrowLeft || A.keys.ArrowRight); }
       const brake = !gas || A.keys.ArrowDown;
       const nn = nearest(c.x, c.y, c.idx), prev = c.idx; c.idx = nn.i; const off = nn.d > HW;
-      OIL.forEach(o => { if (Math.hypot(c.x - o.x, c.y - o.y) < o.r) c.oil = 0.7; }); c.oil = Math.max(0, c.oil - dt);
+      OIL.forEach(o => { if (Math.hypot(c.x - o.x, c.y - o.y) < o.r) { if (!c.oil) spSay(A, "bad", "Olja! Håll i hatten!"); c.oil = 0.7; } }); c.oil = Math.max(0, c.oil - dt);
       const sp = Math.hypot(c.vx, c.vy), vmax = off ? 90 : VMAX;
       let ns = brake ? Math.max(0, sp - 260 * dt) : sp < vmax ? Math.min(vmax, sp + (c.oil ? 40 : 190) * dt) : Math.max(vmax, sp - 380 * dt);
       c.a += s * 3.1 * Math.min(1, sp / 80) * dt * (c.oil ? 0.4 : 1);
@@ -1963,6 +2020,7 @@ SPX.race = (() => {
       if (A.half && prev > N * 0.8 && c.idx < N * 0.2) {
         const lt = A.el - A.lap0; A.laps.push(lt); A.half = false; A.lap0 = A.el;
         fxBurst(A, P[0].x, P[0].y, "#FFD54A", 26, 240); fxBurst(A, P[0].x, P[0].y, "#fff", 14, 180);
+        if (A.laps.length < 3) { A.sayCd = 0; spSay(A, "good", A.ghost && lt * 1000 < A.ghost.ms ? "Spöket är slaget!" : A.laps.length === 2 ? "Sista varvet!" : "Varv 2. Gasen i botten!"); }
         if (!A.bestLap || lt * 1000 < A.bestLap.ms) A.bestLap = { ms: Math.round(lt * 1000), p: A.path };
         A.path = []; A.pt = 0; if (A.laps.length >= 3) A.done = "finish";
       }
@@ -2027,11 +2085,11 @@ SPX.snake = (() => {
         if (A.q.length) A.dir = A.q.shift();
         const h = { x: A.sn[0].x + A.dir.x, y: A.sn[0].y + A.dir.y };
         if (h.x < 0 || h.y < 0 || h.x >= COLS || h.y >= ROWS || A.sn.slice(0, -1).some(p => p.x === h.x && p.y === h.y)) {
-          A.sn.forEach(p => fxBurst(A, cx(p), cy(p), A.col, 3, 140)); A.shake = 0.35;
+          A.sn.forEach(p => fxBurst(A, cx(p), cy(p), A.col, 3, 140)); A.shake = 0.35; A.flash = { c: "#FF2244", t: 0.3 }; A.sayCd = 0; spSay(A, "bad");
           A.score = Math.max(0, A.score - 3); A.crash++; reset(A); A.pause = 0.9; return; }
         A.sn.unshift(h);
-        if (A.gold && h.x === A.gold.x && h.y === A.gold.y) { A.score += 3; fxBurst(A, cx(h), cy(h), "#FFD54A", 22, 220); A.gold = null; }
-        if (h.x === A.food.x && h.y === A.food.y) { A.score++; A.eat++; fxBurst(A, cx(h), cy(h), "#FF5A5F", 14, 180); A.food = free(A); if (!A.gold && Math.random() < 0.22) { A.gold = free(A); A.gt = 6; } }
+        if (A.gold && h.x === A.gold.x && h.y === A.gold.y) { A.score += 3; fxBurst(A, cx(h), cy(h), "#FFD54A", 22, 220); spFloat(A, cx(h), cy(h) - 16, "+3", "#FFD54A"); spSay(A, "good", "Guld! Mums!"); A.gold = null; }
+        if (h.x === A.food.x && h.y === A.food.y) { A.score++; A.eat++; fxBurst(A, cx(h), cy(h), "#FF5A5F", 14, 180); spFloat(A, cx(h), cy(h) - 16, "+1"); if (A.eat % 5 === 0) spSay(A, "good"); A.food = free(A); if (!A.gold && Math.random() < 0.22) { A.gold = free(A); A.gt = 6; } }
         else A.sn.pop();
       }
     },
@@ -2082,7 +2140,7 @@ SPX.pong = (() => {
       const hit = (px, dir, col) => { const off = clamp((b.x - px) / (PW / 2), -1, 1), sp = Math.min(820, Math.hypot(b.vx, b.vy) * 1.06), an = off * 1.0; b.vx = Math.sin(an) * sp; b.vy = dir * Math.cos(an) * sp; A.hits++; A.aiAim = 0; fxBurst(A, b.x, b.y, col, 12, 200); A.shake = 0.08; };
       if (b.vy > 0 && b.y + R >= YB && b.y + R <= YB + PH + 14 && Math.abs(b.x - A.p1) <= PW / 2 + R) { b.y = YB - R; hit(A.p1, -1, A.col); }
       if (b.vy < 0 && b.y - R <= YT + PH && b.y - R >= YT - 14 && Math.abs(b.x - A.p2) <= PW / 2 + R) { b.y = YT + PH + R; hit(A.p2, 1, A.top); }
-      if (b.y > H + 30) { A.sc[1]++; A.shake = 0.3; fxBurst(A, clamp(b.x, 20, W - 20), H - 10, A.top, 26, 260); serve(A, true); } else if (b.y < -30) { A.sc[0]++; A.shake = 0.3; fxBurst(A, clamp(b.x, 20, W - 20), 10, A.col, 26, 260); serve(A, false); }
+      if (b.y > H + 30) { A.sc[1]++; A.shake = 0.3; A.sayCd = 0; spSay(A, A.mode === "duo" ? "x" : "bad", A.sc[1] === 6 ? "Matchboll!" : A.mode === "duo" ? "Mål!" : null); fxBurst(A, clamp(b.x, 20, W - 20), H - 10, A.top, 26, 260); serve(A, true); } else if (b.y < -30) { A.sc[0]++; A.shake = 0.3; A.sayCd = 0; spSay(A, A.mode === "duo" ? "x" : "good", A.sc[0] === 6 ? "Matchboll!" : A.mode === "duo" ? "Mål!" : null); fxBurst(A, clamp(b.x, 20, W - 20), 10, A.col, 26, 260); serve(A, false); }
       if (A.sc[0] >= 7 || A.sc[1] >= 7) A.done = "score";
     },
     draw(A, g){
@@ -2128,11 +2186,11 @@ SPX.battle = (() => {
       if (A.mode !== "duo") { A.ai -= dt; if (A.ai <= 0 && A.can[1].cool <= 0) { let u = null; A.units.forEach(q => { if (!q.side && q.y < H / 2 - 20 && q.y > 110 && (!u || q.y < u.y)) u = q; });
         if (u) { const T = 0.3 + Math.hypot(L[u.lane] - W / 2, u.y - 44) / 900; fire(A, 1, L[u.lane] + (Math.random() - 0.5) * 60, clamp(u.y - u.v * T + (Math.random() - 0.5) * 110, 96, H / 2 - 6)); } A.ai = 0.25 + Math.random() * 0.5; } }
       A.units.forEach(u => { u.y += (u.side ? 1 : -1) * u.v * dt; u.ph += dt * (u.cav ? 16 : 10); });
-      A.units.forEach(u => { if (u.dead) return; if (!u.side && u.y < 70) { u.dead = 1; A.sc[0]++; fxBurst(A, L[u.lane], 60, A.col, 16, 200); } else if (u.side && u.y > H - 70) { u.dead = 1; A.sc[1]++; fxBurst(A, L[u.lane], H - 60, A.top, 16, 200); A.shake = 0.15; } });
+      A.units.forEach(u => { if (u.dead) return; if (!u.side && u.y < 70) { u.dead = 1; A.sc[0]++; fxBurst(A, L[u.lane], 60, A.col, 16, 200); spFloat(A, L[u.lane], 100, "+1"); if (A.sc[0] % 3 === 0) spSay(A, "good"); } else if (u.side && u.y > H - 70) { u.dead = 1; A.sc[1]++; fxBurst(A, L[u.lane], H - 60, A.top, 16, 200); A.shake = 0.15; spFloat(A, L[u.lane], H - 100, "+1", "#FF6B7A"); if (A.mode !== "duo" && A.sc[1] % 4 === 0) spSay(A, "bad"); } });
       for (let i = 0; i < A.units.length; i++) for (let j = i + 1; j < A.units.length; j++) { const a = A.units[i], b = A.units[j];
         if (!a.dead && !b.dead && a.side !== b.side && a.lane === b.lane && Math.abs(a.y - b.y) < 22) { const lose = a.cav !== b.cav ? (a.cav ? b : a) : (Math.random() < 0.5 ? a : b); lose.dead = 1; fxBurst(A, L[a.lane], (a.y + b.y) / 2, "#fff", 14, 150); fxBurst(A, L[a.lane], lose.y, lose.side ? A.top : A.col, 8, 120); } }
       A.shells.forEach(s => { s.t += dt; if (s.t >= s.T && !s.done) { s.done = 1; A.shake = Math.max(A.shake || 0, 0.18); fxBurst(A, s.x1, s.y1, "#FFB347", 22, 240); fxBurst(A, s.x1, s.y1, "#5B4636", 10, 120); A.boom.push({ x: s.x1, y: s.y1, t: 0 });
-        A.units.forEach(u => { if (!u.dead && u.side !== s.side && Math.hypot(L[u.lane] - s.x1, u.y - s.y1) < RAD) { u.dead = 1; fxBurst(A, L[u.lane], u.y, u.side ? A.top : A.col, 10, 160); } }); } });
+        A.units.forEach(u => { if (!u.dead && u.side !== s.side && Math.hypot(L[u.lane] - s.x1, u.y - s.y1) < RAD) { u.dead = 1; s.k = (s.k || 0) + 1; fxBurst(A, L[u.lane], u.y, u.side ? A.top : A.col, 10, 160); } }); if (s.k > 1) { A.sayCd = 0; spSay(A, "good", "Dubbelträff!"); } else if (s.k && !s.side && Math.random() < 0.35) spSay(A, "good"); } });
       A.units = A.units.filter(u => !u.dead); A.shells = A.shells.filter(s => !s.done); A.boom.forEach(b => { b.t += dt; }); A.boom = A.boom.filter(b => b.t < 0.45);
     },
     draw(A, g){
@@ -2189,10 +2247,10 @@ SPX.hang = (() => {
   const keyAt = (A, i) => ({ x: (i % 7) * KW + 2, y: A.ky + Math.floor(i / 7) * KH });
   const next = A => { A.wi = (A.wi + 1) % A.words.length; if (!A.wi) A.words = shuffle(A.words); A.cur = A.words[A.wi]; A.guess = {}; A.wrong = 0; A.res = ""; };
   function guess(A, l){ if (A.pause > 0 || A.guess[l] || !A.cur) return; const w = A.cur.w, hit = w.includes(l); A.guess[l] = hit ? 1 : 2;
-    if (!hit) { A.wrong++; A.shake = 0.15; if (A.wrong >= MAXW) { A.failed++; A.res = "fail"; A.pause = 2.4; } }
-    else if ([...w].every(ch => !A.keysL.includes(ch) || A.guess[ch])) { A.solved++; A.res = "ok"; A.pause = 1.3; fxBurst(A, W / 2, 440, "#7CFFB2", 30, 260); fxBurst(A, W / 2, 440, "#FFD54A", 20, 200); } }
+    if (!hit) { A.wrong++; A.shake = 0.15; if (A.wrong >= MAXW) { A.failed++; A.res = "fail"; A.sayCd = 0; spSay(A, "bad"); A.pause = 2.4; } }
+    else if ([...w].every(ch => !A.keysL.includes(ch) || A.guess[ch])) { A.solved++; A.res = "ok"; A.sayCd = 0; spSay(A, "good"); A.pause = 1.3; fxBurst(A, W / 2, 440, "#7CFFB2", 30, 260); fxBurst(A, W / 2, 440, "#FFD54A", 20, 200); } }
   return {
-    W, H, limit: 180, hint: "Tryck på bokstäverna", count: kid => pool(kid).length,
+    W, H, sayY: 300, limit: 180, hint: "Tryck på bokstäverna", count: kid => pool(kid).length,
     how: [["🔤", "Du får ordet på svenska eller en beskrivning av det. Tryck på bokstäverna och stava rätt ord."], ["❌", "Sju fel bokstäver, sedan är gubben hängd och du får ett nytt ord."],
       ["💡", "Efter tre fel kan du få en ledtråd."], ["⏱️", "Klara så många ord du hinner på tre minuter. Varje ord ger 1 spelpoäng."], ["🪙", "Gratis att spela. Fem klarade ord i en omgång ger 1 mynt, högst två gånger om dagen."]],
     init(A){ const p = pool(A.kid); A.words = shuffle(p); A.wi = -1; A.solved = 0; A.failed = 0; A.pause = 0;
@@ -2281,7 +2339,7 @@ SPX.castle = (() => {
   const bevel = (g, x, y, w, h, col, down) => { g.fillStyle = col; g.fillRect(x, y, w, h); g.fillStyle = down ? "#000" : "#fff"; g.fillRect(x, y, w, 4); g.fillRect(x, y, 4, h); g.fillStyle = down ? "#fff" : "#000"; g.fillRect(x, y + h - 4, w, 4); g.fillRect(x + w - 4, y, 4, h); };
   const SL = [{ y: 530, k: "ang", lab: "VINKEL", lo: 10, hi: 85, u: "°" }, { y: 620, k: "pw", lab: "KRUT", lo: 20, hi: 100, u: "" }];
   return {
-    W, H, limit: 180, hint: "Ställ in vinkel och krut, tryck ELD", hintDuo: "Turas om att skjuta",
+    W, H, sayY: 120, limit: 180, hint: "Ställ in vinkel och krut, tryck ELD", hintDuo: "Turas om att skjuta",
     how: [["🎚️", "Dra i reglagen för VINKEL och KRUT. Tryck sedan på ELD!"], ["⛰️", "Kulan ska över berget. Vinden ändras varje omgång, se pilarna."], ["✖️", "Krysset visar var ditt förra skott landade. Justera lite i taget."],
       ["💥", "Skjut hål i muren och träffa det röda krutlagret, då sprängs borgen och du vinner."], ["⏱️", "Tar tiden slut vinner den som har skjutit bort flest stenar."]],
     howDuo: [["👫", "Turas om. Den vänstra borgen skjuter först. Skicka skärmen mellan er."], ["🎚️", "Dra i reglagen för VINKEL och KRUT. Tryck sedan på ELD!"], ["⛰️", "Kulan ska över berget. Vinden ändras varje omgång."],
@@ -2297,7 +2355,7 @@ SPX.castle = (() => {
           for (let i = 0; i < 50; i++) { const an = 25 + Math.random() * 55, pw = 30 + Math.random() * 70, r = dry(A, 1, an, pw), d = Math.hypot(r.x - m.x - 3, r.y - m.y - 3); if (d < bd) { bd = d; best = [an, pw]; } }
           const e = Math.max(1.5, 9 - A.shots[1] * 1.2); A.ang[1] = Math.round(clamp(best[0] + (Math.random() - 0.5) * e, 10, 85)); A.pw[1] = Math.round(clamp(best[1] + (Math.random() - 0.5) * e, 20, 100)); fire(A); } }
       else if (A.phase === "fly") { const s = A.shell; for (let i = 0; i < 4 && A.phase === "fly"; i++) { const d = dt / 4; s.vx += A.wind * d; s.vy += G * d; s.x += s.vx * d; s.y += s.vy * d; s.t += d; const h = hitAt(A, s.x, s.y, s.t);
-          if (h) { if (h.t === "out") { A.lastHit[A.turn] = null; A.bt = 0.5; } else { explode(A, s.x, s.y, A.turn); A.bt = A.win != null ? 2.2 : 0.9; } A.phase = "boom"; A.shell = null; } }
+          if (h) { if (h.t === "out") { A.lastHit[A.turn] = null; A.bt = 0.5; if (human(A)) spSay(A, "bad", "Långt förbi..."); } else { const d0 = A.dmg[A.turn]; explode(A, s.x, s.y, A.turn); if (A.win == null && human(A)) { if (A.dmg[A.turn] > d0) spSay(A, "good"); else if (h.t === "ground") spSay(A, "x", "Jorden skakar!"); } A.bt = A.win != null ? 2.2 : 0.9; } A.phase = "boom"; A.shell = null; } }
         if (A.shell) { A.trail.push([s.x, s.y]); if (A.trail.length > 40) A.trail.shift(); } }
       else if (A.phase === "boom") { A.bt -= dt; if (A.bt <= 0) { if (A.win != null) { A.done = "score"; return; } A.turn ^= 1; A.wind = Math.round((Math.random() - 0.5) * 36); A.trail = []; if (human(A)) A.phase = "aim"; else { A.phase = "ai"; A.ait = 1.1; } } }
     },
@@ -2350,7 +2408,7 @@ SPX.brick = (() => {
       let tx = null; A.ptr.forEach(p => { tx = p.x; }); if (A.keys.ArrowLeft) tx = A.px - 60; if (A.keys.ArrowRight) tx = A.px + 60;
       if (A.wide > 0) { A.wide -= dt; } A.pw += ((A.wide > 0 ? 156 : 96) - A.pw) * Math.min(1, dt * 10);
       if (tx != null) A.px = clamp(A.px + clamp(tx - A.px, -1800 * dt, 1800 * dt), A.pw / 2, W - A.pw / 2);
-      A.caps.forEach(c => { c.y += 170 * dt; if (!c.got && c.y > PY - 8 && c.y < PY + 20 && Math.abs(c.x - A.px) < A.pw / 2 + 14) { c.got = 1; A.wide = 10; fxBurst(A, c.x, PY, "#7CFFB2", 18, 200); } }); A.caps = A.caps.filter(c => !c.got && c.y < H + 20);
+      A.caps.forEach(c => { c.y += 170 * dt; if (!c.got && c.y > PY - 8 && c.y < PY + 20 && Math.abs(c.x - A.px) < A.pw / 2 + 14) { c.got = 1; A.wide = 10; spFloat(A, c.x, PY - 24, "BRED!", "#7CFFB2"); fxBurst(A, c.x, PY, "#7CFFB2", 18, 200); } }); A.caps = A.caps.filter(c => !c.got && c.y < H + 20);
       const b = A.ball;
       if (A.stick > 0) { A.stick -= dt; b.x = A.px; b.y = PY - R - 1; if (A.stick <= 0) { const a = (Math.random() - 0.5) * 0.8; b.vx = Math.sin(a) * A.sp; b.vy = -Math.cos(a) * A.sp; } return; }
       for (let i = 0; i < 3; i++) { const d = dt / 3; b.x += b.vx * d; b.y += b.vy * d;
@@ -2358,11 +2416,11 @@ SPX.brick = (() => {
         if (b.vy > 0 && b.y + R >= PY && b.y + R <= PY + 22 && Math.abs(b.x - A.px) <= A.pw / 2 + R) { const off = clamp((b.x - A.px) / (A.pw / 2), -1, 1); b.vx = Math.sin(off * 1.05) * A.sp; b.vy = -Math.cos(off * 1.05) * A.sp; b.y = PY - R; fxBurst(A, b.x, PY, A.col, 8, 150); }
         for (let j = 0; j < A.bricks.length; j++) { const k = A.bricks[j], nx = clamp(b.x, k.x, k.x + BW), ny = clamp(b.y, k.y, k.y + BH); if ((b.x - nx) ** 2 + (b.y - ny) ** 2 > R * R) continue;
           const ox = Math.min(Math.abs(b.x - k.x), Math.abs(b.x - k.x - BW)), oy = Math.min(Math.abs(b.y - k.y), Math.abs(b.y - k.y - BH)); if (b.x > k.x && b.x < k.x + BW) b.vy = -b.vy; else if (b.y > k.y && b.y < k.y + BH) b.vx = -b.vx; else if (ox < oy) b.vx = -b.vx; else b.vy = -b.vy;
-          A.bricks.splice(j, 1); A.score++; A.sp = Math.min(580, A.sp + 2.5); const m = Math.hypot(b.vx, b.vy); b.vx = b.vx / m * A.sp; b.vy = b.vy / m * A.sp; if (Math.abs(b.vy) < 90) b.vy = 90 * Math.sign(b.vy || -1);
+          A.bricks.splice(j, 1); A.score++; if (A.score % 10 === 0) spSay(A, "good"); A.sp = Math.min(580, A.sp + 2.5); const m = Math.hypot(b.vx, b.vy); b.vx = b.vx / m * A.sp; b.vy = b.vy / m * A.sp; if (Math.abs(b.vy) < 90) b.vy = 90 * Math.sign(b.vy || -1);
           fxBurst(A, k.x + BW / 2, k.y + BH / 2, k.c, 12, 200); A.shake = 0.05; if (Math.random() < 0.12 && A.caps.length < 2) A.caps.push({ x: k.x + BW / 2, y: k.y }); break; }
-        if (b.y > H + 20) { A.score = Math.max(0, A.score - 3); A.lost++; A.shake = 0.3; A.note = 1; serve(A); break; } }
+        if (b.y > H + 20) { A.score = Math.max(0, A.score - 3); A.lost++; A.shake = 0.3; A.note = 1; A.flash = { c: "#FF2244", t: 0.25 }; spSay(A, "bad"); serve(A); break; } }
       A.note = Math.max(0, (A.note || 0) - dt); A.trail.push([b.x, b.y]); if (A.trail.length > 12) A.trail.shift();
-      if (!A.bricks.length) { A.lv++; level(A); fxBurst(A, W / 2, 200, "#FFD23F", 40, 320); serve(A); }
+      if (!A.bricks.length) { A.lv++; level(A); fxBurst(A, W / 2, 200, "#FFD23F", 40, 320); A.sayCd = 0; spSay(A, "good", "Bana klar! Snyggt!"); serve(A); }
     },
     draw(A, g){
       if (!BG) BG = spBg(W, H, b => { const gr = b.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#1A1440"); gr.addColorStop(1, "#0A0F24"); b.fillStyle = gr; b.fillRect(0, 0, W, H);
@@ -2419,7 +2477,7 @@ SPX.tanks = (() => {
       for (const b of A.sh) { b.t += dt; let nx = b.x + b.vx * dt, ny = b.y + b.vy * dt, hit = false;
         if (inWall(nx, b.y, 4)) { b.vx = -b.vx; nx = b.x; hit = true; } if (inWall(nx, ny, 4)) { b.vy = -b.vy; ny = b.y; hit = true; }
         if (hit) { b.n++; fxBurst(A, b.x, b.y, "#fff", 4, 80); } b.x = nx; b.y = ny; if (b.n > 2 || b.t > 4) b.dead = 1;
-        for (let s = 0; s < 2 && !b.dead; s++) { const t = A.t[s]; if ((s !== b.s || b.t > 0.35) && Math.hypot(b.x - t.x, b.y - t.y) < TR + 3) { b.dead = 1; A.sc[1 - s]++; A.shake = 0.4; fxBurst(A, t.x, t.y, "#FFB347", 40, 300); fxBurst(A, t.x, t.y, A.cols[s], 24, 220); A.boom = [{ x: t.x, y: t.y, t: 0 }];
+        for (let s = 0; s < 2 && !b.dead; s++) { const t = A.t[s]; if ((s !== b.s || b.t > 0.35) && Math.hypot(b.x - t.x, b.y - t.y) < TR + 3) { b.dead = 1; A.sc[1 - s]++; A.shake = 0.4; A.freeze = 0.12; A.flash = { c: "#fff", t: 0.15 }; A.sayCd = 0; spSay(A, A.mode === "duo" ? "x" : s ? "good" : "bad", A.mode === "duo" ? "Träff!" : null); fxBurst(A, t.x, t.y, "#FFB347", 40, 300); fxBurst(A, t.x, t.y, A.cols[s], 24, 220); A.boom = [{ x: t.x, y: t.y, t: 0 }];
             if (A.sc[0] >= 5 || A.sc[1] >= 5) A.done = "score"; else { reset(A); A.pause = 1.2; } return; } } }
       A.sh = A.sh.filter(b => !b.dead);
     },
