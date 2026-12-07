@@ -297,7 +297,10 @@ nav button[aria-current="page"]{background:var(--kid-soft);box-shadow:inset 0 -4
 .sp-card{background:var(--surface);color:var(--ink);border-radius:22px;padding:24px 22px;max-width:360px;width:100%;text-align:center}
 .sp-card h2{margin:4px 0 6px;font-family:var(--display)} .sp-card p{margin:6px 0} .sp-big-ic{font-size:44px}
 .sp-pts{font-size:34px;font-weight:800;color:var(--kid);margin:10px 0 2px;font-family:var(--display)} .sp-pb{font-weight:700;color:var(--good)}
-.sp-card .btn{width:100%;margin-top:12px}
+.sp-card .btn{width:100%;margin-top:12px} .sp-card .btn.plain{margin-top:8px}
+.sp-how{list-style:none;padding:0;margin:12px 0 4px;text-align:left}
+.sp-how li{display:flex;gap:10px;padding:7px 0;font-size:15px;line-height:1.4;border-top:1px solid var(--line)} .sp-how li:first-child{border-top:0}
+.sp-how li span:first-child{font-size:22px;flex:none;width:30px;text-align:center}
 body.sp-on{overflow:hidden}
 .pushl{margin:22px 0 0;padding:0 14px;color:var(--muted);font-size:14px}
 .lnk{background:none;border:0;padding:0;color:var(--kid,#D6337F);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
@@ -1063,11 +1066,14 @@ function viewJag(){
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const PUSH_REL = { v: "2.7", d: "2026-12-07", items: [
+const PUSH_REL = { v: "2.8", d: "2026-12-07", items: [
     "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.7", d: "2026-12-07", items: [
+    "Banracet styrs enklare: håll fingret där bilen ska köra. Släpp så bromsar den.",
+    "Varje spel visar hur man spelar innan start. Omgången räknas först när du trycker på Kör."] },
   { v: "2.6", d: "2026-12-07", items: [
     "Ny flik Spel: varje klar uppgift låser upp en omgång Banracet, Ormen eller Studs. Högst tre omgångar om dagen, högst tre minuter var.",
     "Veckans topplista visar uppgiftspoäng och spelpoäng för båda. Den som leder när veckan är slut får en stjärna.",
@@ -1760,12 +1766,12 @@ let A = null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function spStart(id, mode){
   if (A) return;
-  if (spReal()) { if (!spLeft().left) return; const a = spOf(), d = iso(today()); if (a.day !== d) { a.day = d; a.n = 0; } a.n++; save(); }
+  if (spReal() && !spLeft().left) return;
   const ov = document.createElement("div"); ov.className = "sp-ov"; ov.id = "sp-ov";
   ov.innerHTML = '<div class="sp-hud"><b id="sp-t">0:00</b><span id="sp-s"></span><button type="button" class="sp-x" data-sp="quit">Avsluta</button></div><div class="sp-stage"><canvas id="sp-c"></canvas></div><div class="sp-msg" id="sp-m"></div>';
   document.body.appendChild(ov); document.body.classList.add("sp-on");
   const other = spKids().find(k => k !== st.kid);
-  A = { id, mode: mode || "solo", real: spReal(), kid: st.kid, other, ov, cv: ov.querySelector("canvas"), keys: {}, ptr: new Map(), last: 0, el: 0, cd: 3, state: "cd",
+  A = { id, mode: mode || "solo", real: spReal(), kid: st.kid, other, ov, cv: ov.querySelector("canvas"), keys: {}, ptr: new Map(), last: 0, el: 0, cd: 3, state: "intro",
         col: SP_COL[st.kid] || "#E8502A", ocol: SP_COL[other] || "#2F6FD6", name: spName(st.kid), oname: other ? spName(other) : "Syskon" };
   A.g = A.cv.getContext("2d");
   SPX[id].init(A);
@@ -1776,7 +1782,21 @@ function spStart(id, mode){
     if (SPX[A.id].swipe && Math.hypot(q.x - q.x0, q.y - q.y0) > 24) { SPX[A.id].swipe(A, q.x - q.x0, q.y - q.y0); q.x0 = q.x; q.y0 = q.y; } });
   const up = e => { if (A) A.ptr.delete(e.pointerId); };
   A.cv.addEventListener("pointerup", up); A.cv.addEventListener("pointercancel", up); A.cv.addEventListener("lostpointercapture", up);
+  spIntro();
   requestAnimationFrame(spLoop);
+}
+/* Så spelar du: visas före varje omgång. Omgången räknas först när man trycker på Kör. */
+function spIntro(){
+  const X = SPX[A.id], how = (A.mode === "duo" && X.howDuo) || X.how, m = document.getElementById("sp-m");
+  m.innerHTML = '<div class="sp-card"><div class="sp-big-ic" aria-hidden="true">' + SPG[A.id].icon + "</div><h2>Så spelar du " + esc(SPG[A.id].name) + (A.mode === "duo" ? " två och två" : "") + '</h2><ul class="sp-how">' +
+    how.map(l => '<li><span aria-hidden="true">' + l[0] + "</span><span>" + esc(l[1]) + "</span></li>").join("") + "</ul>" +
+    (A.real ? '<p class="sp-note">Omgången räknas när du trycker på Kör.</p>' : "") + '<button class="btn" type="button" data-sp="go">Kör!</button><button class="btn plain" type="button" data-sp="quit">Tillbaka</button></div>';
+  m.classList.add("on");
+}
+function spGo(){
+  if (!A || A.state !== "intro") return;
+  if (A.real) { if (!spLeft().left) { spClose(); return; } const a = spOf(A.kid), d = iso(today()); if (a.day !== d) { a.day = d; a.n = 0; } a.n++; save(); }
+  document.getElementById("sp-m").classList.remove("on"); A.state = "cd"; A.cd = 3; A.last = 0;
 }
 function spResize(){
   if (!A) return;
@@ -1788,7 +1808,9 @@ addEventListener("resize", spResize);
 addEventListener("keydown", e => { if (!A) return; if (/^Arrow/.test(e.key)) e.preventDefault(); A.keys[e.key] = true; if (SPX[A.id].key) SPX[A.id].key(A, e.key); });
 addEventListener("keyup", e => { if (A) A.keys[e.key] = false; });
 document.addEventListener("click", e => { const b = e.target.closest("[data-sp]"); if (!b || !A) return;
-  if (b.dataset.sp === "quit" && A.state !== "end") { A.done = "quit"; if (A.state === "cd") A.state = "run"; }
+  if (b.dataset.sp === "go") spGo();
+  else if (b.dataset.sp === "quit" && A.state === "intro") spClose();
+  else if (b.dataset.sp === "quit" && A.state !== "end") { A.done = "quit"; if (A.state === "cd") A.state = "run"; }
   else if (b.dataset.sp === "close") spClose(); });
 function spLoop(ts){
   if (!A) return;
@@ -1800,7 +1822,7 @@ function spLoop(ts){
   if (A.state === "cd") {
     g.fillStyle = "rgba(10,20,35,.55)"; g.fillRect(0, 0, X.W, X.H);
     g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "800 120px system-ui, sans-serif"; g.fillText(String(Math.ceil(A.cd)), X.W / 2, X.H / 2 - 30);
-    g.font = "700 22px system-ui, sans-serif"; (A.mode === "duo" && X.hintDuo ? X.hintDuo : X.hint).forEach((t, i) => g.fillText(t, X.W / 2, X.H / 2 + 70 + i * 30));
+    g.font = "700 24px system-ui, sans-serif"; g.fillText(A.mode === "duo" && X.hintDuo ? X.hintDuo : X.hint, X.W / 2, X.H / 2 + 70);
   }
   const left = Math.max(0, X.limit - A.el); document.getElementById("sp-t").textContent = Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0");
   document.getElementById("sp-s").textContent = X.hud(A);
@@ -1857,7 +1879,10 @@ SPX.race = (() => {
     g.restore();
   }
   return {
-    W, H, P, limit: 180, hint: ["Håll vänster eller höger sida av", "skärmen för att svänga. Båda = broms."],
+    W, H, P, limit: 180, hint: "Håll fingret där bilen ska köra",
+    how: [["👆", "Håll fingret på banan där du vill att bilen ska köra. Bilen gasar och svänger mot fingret."], ["✋", "Släpp fingret så bromsar bilen."],
+      ["🛢️", "Oljefläckar gör att bilen glider. På gräset går det långsamt."], ["🏁", "Kör tre varv förbi målflaggan. Snabbare tid ger fler poäng."],
+      ["👻", "Den genomskinliga bilen är det bästa varvet hittills. Försök slå den!"]],
     init(A){
       const p = P[3]; A.car = { x: p.x, y: p.y, a: Math.atan2(p.ty, p.tx), vx: 0, vy: 0, oil: 0, idx: 3 };
       A.laps = []; A.half = false; A.lap0 = 0; A.path = []; A.pt = 0; A.skid = []; A.bestLap = null;
@@ -1865,14 +1890,16 @@ SPX.race = (() => {
       A.ghost = A.real && og && og.p && og.p.length ? { p: og.p, ms: og.ms, who: A.oname, col: A.ocol } : mine && mine.p && mine.p.length ? { p: mine.p, ms: mine.ms, who: "Ditt bästa", col: A.col } : null;
     },
     step(A, dt){
-      const c = A.car; let s = 0, l = false, r = false;
-      A.ptr.forEach(p => { if (p.x < W / 2) l = true; else r = true; });
-      if (A.keys.ArrowLeft) l = true; if (A.keys.ArrowRight) r = true;
-      const brake = (l && r) || A.keys.ArrowDown; if (!brake) s = (r ? 1 : 0) - (l ? 1 : 0);
+      const c = A.car; let s = 0, gas = false, tg = null;
+      A.ptr.forEach(p => { tg = p; });
+      if (tg) { let da = Math.atan2(tg.y - c.y, tg.x - c.x) - c.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        s = clamp(da * 2.2, -1, 1); gas = Math.hypot(tg.x - c.x, tg.y - c.y) > 18; }
+      else { s = (A.keys.ArrowRight ? 1 : 0) - (A.keys.ArrowLeft ? 1 : 0); gas = !!(A.keys.ArrowUp || A.keys.ArrowLeft || A.keys.ArrowRight); }
+      const brake = !gas || A.keys.ArrowDown;
       const nn = nearest(c.x, c.y, c.idx), prev = c.idx; c.idx = nn.i; const off = nn.d > HW;
       OIL.forEach(o => { if (Math.hypot(c.x - o.x, c.y - o.y) < o.r) c.oil = 0.7; }); c.oil = Math.max(0, c.oil - dt);
       const sp = Math.hypot(c.vx, c.vy), vmax = off ? 90 : VMAX;
-      let ns = brake ? Math.max(0, sp - 320 * dt) : sp < vmax ? Math.min(vmax, sp + (c.oil ? 40 : 190) * dt) : Math.max(vmax, sp - 380 * dt);
+      let ns = brake ? Math.max(0, sp - 260 * dt) : sp < vmax ? Math.min(vmax, sp + (c.oil ? 40 : 190) * dt) : Math.max(vmax, sp - 380 * dt);
       c.a += s * 3.1 * Math.min(1, sp / 80) * dt * (c.oil ? 0.4 : 1);
       const grip = c.oil ? 0.8 : off ? 4 : 7.5, f = Math.min(1, grip * dt), hx = Math.cos(c.a), hy = Math.sin(c.a);
       let vx = c.vx + (hx * ns - c.vx) * f, vy = c.vy + (hy * ns - c.vy) * f; const m = Math.hypot(vx, vy);
@@ -1902,7 +1929,12 @@ SPX.race = (() => {
       A.skid.forEach(([x, y, k]) => { g.fillStyle = k ? "rgba(0,0,0,.35)" : "rgba(80,50,20,.35)"; g.fillRect(x - 1.5, y - 1.5, 3, 3); });
       if (A.ghost && A.state !== "cd") { const t = A.el - A.lap0, q = A.ghost.p[Math.min(A.ghost.p.length - 1, Math.floor(t / 0.05))];
         if (q && Math.floor(t / 0.05) < A.ghost.p.length + 20) { car(g, q[0], q[1], q[2] / 100, A.ghost.col, 0.42); g.globalAlpha = 0.8; g.fillStyle = "#fff"; g.font = "700 13px system-ui, sans-serif"; g.textAlign = "center"; g.fillText(A.ghost.who, q[0], q[1] - 16); g.globalAlpha = 1; } }
+      A.ptr.forEach(p => { g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 3; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(A.car.x, A.car.y); g.lineTo(p.x, p.y); g.stroke(); g.setLineDash([]);
+        g.strokeStyle = "#fff"; g.lineWidth = 4; g.beginPath(); g.arc(p.x, p.y, 22, 0, 7); g.stroke(); g.fillStyle = "rgba(255,255,255,.25)"; g.fill(); });
       car(g, A.car.x, A.car.y, A.car.a, A.col, 1);
+      if (A.state === "run" && !A.ptr.size && !A.keys.ArrowUp && !A.keys.ArrowLeft && !A.keys.ArrowRight && Math.hypot(A.car.vx, A.car.vy) < 40) {
+        g.fillStyle = "rgba(10,20,35,.75)"; g.beginPath(); g.roundRect ? g.roundRect(W / 2 - 190, 578, 380, 56, 16) : g.rect(W / 2 - 190, 578, 380, 56); g.fill();
+        g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 20px system-ui, sans-serif"; g.fillText("👆 Håll fingret där bilen ska köra", W / 2, 606); }
     },
     hud(A){ return "Varv " + Math.min(3, A.laps.length + 1) + " av 3 · " + spSec(A.state === "cd" ? 0 : A.el - A.lap0) + (A.ghost ? " · spöke " + spSec(A.ghost.ms / 1000) : ""); },
     result(A){
@@ -1921,7 +1953,9 @@ SPX.snake = (() => {
   const reset = A => { A.sn = [{ x: 8, y: 12 }, { x: 7, y: 12 }, { x: 6, y: 12 }, { x: 5, y: 12 }]; A.dir = { x: 1, y: 0 }; A.q = []; };
   const turn = (A, x, y) => { const d = A.q.length ? A.q[A.q.length - 1] : A.dir; if ((x && d.x === -x) || (y && d.y === -y) || (d.x === x && d.y === y)) return; if (A.q.length < 3) A.q.push({ x, y }); };
   return {
-    W, H, limit: 120, hint: ["Svep åt det håll ormen ska svänga.", "Krock kostar 3 äpplen."],
+    W, H, limit: 120, hint: "Svep åt det håll ormen ska svänga",
+    how: [["👉", "Svep med fingret åt det håll ormen ska svänga: upp, ner, vänster eller höger."], ["🍎", "Röda äpplen ger 1. Guldäpplen ger 3 men försvinner snart."],
+      ["💥", "Krock med kanten eller dig själv kostar 3 äpplen, sedan börjar ormen om."], ["⏱️", "Du har två minuter. 3 äpplen ger 1 spelpoäng."]],
     init(A){ reset(A); A.food = null; A.gold = null; A.food = free(A); A.score = 0; A.eat = 0; A.acc = 0; A.pause = 0; A.crash = 0; A.gt = 0; },
     swipe(A, dx, dy){ if (Math.abs(dx) > Math.abs(dy)) turn(A, Math.sign(dx), 0); else turn(A, 0, Math.sign(dy)); },
     key(A, k){ if (k === "ArrowLeft") turn(A, -1, 0); else if (k === "ArrowRight") turn(A, 1, 0); else if (k === "ArrowUp") turn(A, 0, -1); else if (k === "ArrowDown") turn(A, 0, 1); },
@@ -1957,7 +1991,11 @@ SPX.pong = (() => {
   const W = 540, H = 800, PW = 112, PH = 14, YB = H - 46, YT = 46, R = 10;
   const serve = (A, down) => { const a = (Math.random() - 0.5) * 0.9, sp = 330; A.ball = { x: W / 2, y: H / 2, vx: Math.sin(a) * sp, vy: (down ? 1 : -1) * Math.cos(a) * sp }; A.wait = 0.9; A.hits = 0; };
   return {
-    W, H, limit: 180, hint: ["Dra fingret i nedre halvan", "för att flytta ditt racket."], hintDuo: ["En spelare i varje ände.", "Dra fingret på din halva."],
+    W, H, limit: 180, hint: "Dra fingret i nedre halvan", hintDuo: "Dra fingret på din halva",
+    how: [["👆", "Dra fingret i nedre halvan av skärmen. Ditt racket följer fingret."], ["🏓", "Träffar bollen nära kanten av racketet studsar den snett."],
+      ["🏆", "Först till 7 vinner. Varje mål ger 1 poäng och vinst ger 3 extra."]],
+    howDuo: [["👫", "En spelare i varje ände. Dra fingret på din egen halva av skärmen."], ["🏓", "Träffar bollen nära kanten av racketet studsar den snett."],
+      ["🏆", "Först till 7 vinner. Två spelare ger inga poäng, bara äran."]],
     init(A){ A.p1 = W / 2; A.p2 = W / 2; A.sc = [0, 0]; A.aiErr = 0; serve(A, true); },
     step(A, dt){
       let t1 = null, t2 = null;
