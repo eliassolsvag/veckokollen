@@ -284,6 +284,9 @@ nav button[aria-current="page"]{background:var(--kid-soft);box-shadow:inset 0 -4
 .sp-tab th,.sp-tab td{padding:11px 10px;text-align:right;border-top:1px solid var(--line)} .sp-tab th:first-child{text-align:left}
 .sp-tab thead th{font-size:12px;color:var(--muted);border-top:0;text-transform:uppercase;letter-spacing:.04em}
 .sp-tab tr.lead{background:var(--kid-soft)} .sp-st{color:var(--star);letter-spacing:1px}
+.coin{display:inline-block;width:1.05em;height:1.05em;border-radius:50%;vertical-align:-.16em;margin-right:.3em;background:radial-gradient(circle at 35% 30%,#FFF3B0 0,#FFD23F 38%,#E0A100 100%);box-shadow:inset 0 0 0 .12em #C98A00,inset 0 0 0 .2em #FFE27A,0 1px 2px rgba(0,0,0,.25)}
+.coinc{white-space:nowrap;font-weight:800} .sp-tok b .coinc,.sp-cta .coinc,.sp-card .coinc{font-size:inherit;color:inherit} .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.coinb{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:17px;color:var(--ink);align-self:flex-start;margin-left:auto;cursor:pointer}
 .sp-note{font-size:13px;color:var(--muted);margin:8px 0 0}
 .sp-cta{display:block;width:100%;text-align:left;margin:12px 0;padding:14px 16px;border-radius:16px;border:0;background:var(--kid);color:var(--on-kid);font:inherit;font-weight:700;font-size:16px;cursor:pointer}
 .sp-ov{position:fixed;inset:0;z-index:1000;background:#0B1626;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);user-select:none;-webkit-user-select:none}
@@ -1066,11 +1069,15 @@ function viewJag(){
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const PUSH_REL = { v: "2.9", d: "2026-12-07", items: [
+const PUSH_REL = { v: "2.10", d: "2026-12-07", items: [
     "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.9", d: "2026-12-07", items: [
+    "Mynt: du får 1 mynt för varje klar uppgift, läxpass, övning och Grej of the Day. Ett spel kostar 1 mynt, och mynten sparas till nästa dag.",
+    "Hänga gubbe är alltid gratis. Fem klarade ord ger 1 mynt.",
+    "Du ser dina mynt uppe till höger."] },
   { v: "2.8", d: "2026-12-07", items: [
     "Nytt spel: Fältslaget. Två arméer med var sin kanon, mot datorn eller två spelare på samma skärm.",
     "Nytt spel: Hänga gubbe med dina egna glosor. Du får ordet på svenska eller en beskrivning och stavar rätt ord.",
@@ -1122,7 +1129,7 @@ function verNewHtml(){
 /* ---------- Vyer ---------- */
 function header(){
   const k = DATA.kids, t = today();
-  return '<div class="top hdr"><div><h1>Hej ' + esc(k[st.kid].name) + '!</h1><p class="date">' + esc(nice(t)[0].toUpperCase() + nice(t).slice(1)) + " · v. " + weekNo(t) + " · " + homeWeek(t) + '</p></div>' +
+  return '<div class="top hdr"><div><h1>Hej ' + esc(k[st.kid].name) + '!</h1><p class="date">' + esc(nice(t)[0].toUpperCase() + nice(t).slice(1)) + " · v. " + weekNo(t) + " · " + homeWeek(t) + '</p></div>' + '<button class="coinb" data-act="tab" data-id="spel" aria-label="Mynt, till spelen">' + coinHtml(spLeft().coins) + "</button>" +
     (isKidUser() ? "" : '<div class="who" role="group" aria-label="Välj vem du är">' + Object.keys(k).map(id =>
       '<button data-act="kid" data-id="' + id + '" aria-pressed="' + (st.kid === id) + '">' + esc(k[id].name) + "</button>").join("") + "</div>") + "</div>";
 }
@@ -1248,7 +1255,7 @@ function finishStudy(timeUp){
   const ok = studyState(S.study.id).ok, key = "s:" + S.study.id + ":" + S.study.k, m = doneMap();
   S.study.left = S.study.idxs.filter(i => !ok[i]).length;
   S.study.done = timeUp ? "time" : "all";
-  if (!m[key]) { m[key] = iso(today()); pts(5); }
+  if (!m[key]) { m[key] = iso(today()); pts(5); coinAdd("s:" + key); }
   syncDay(); save(); stopTick();
 }
 function startStudy(id, k){
@@ -1311,7 +1318,7 @@ function startLevel(id, n){
 function finishGame(){
   const g = S.game, boss = g.n === "boss", s = boss ? (g.miss <= 1 ? 3 : g.miss <= 3 ? 2 : 1) : (g.miss === 0 ? 3 : g.miss === 1 ? 2 : 1), gs = gameState(g.id);
   g.stars = s; g.best = (gs.stars[g.n] || 0) < s;
-  if (g.best) { pts((s - (gs.stars[g.n] || 0)) * 3); gs.stars[g.n] = s; }
+  if (g.best) { pts((s - (gs.stars[g.n] || 0)) * 3); gs.stars[g.n] = s; coinAdd("lv:" + g.id + ":" + g.n); }
   save();
 }
 function gameSummary(){
@@ -1453,7 +1460,7 @@ function startGotdRev(){
 function finishRev(){
   const s = gotdState(), g = DATA.gotd[S.rev.i], r = s.rev[g.id] || (s.rev[g.id] = { n: 0, last: null });
   S.rev.done = true; S.rev.ok = S.right >= 1; r.last = iso(today());
-  if (S.rev.ok) { r.n++; pts(3); }
+  if (S.rev.ok) { r.n++; pts(3); coinAdd("rev:" + r.n); }
   save();
 }
 function revSummary(){
@@ -1490,7 +1497,7 @@ function finishGotd(){
   const g = S.gotd, need = S.queue.length - 1, p = gotdState().pass;
   g.done = true; g.ok = S.right >= need;
   const id = DATA.gotd[g.i].id;
-  if (g.ok && !p[id]) { p[id] = iso(today()); pts(10); doneMap()["g:" + iso(today())] = iso(today()); syncDay(); }
+  if (g.ok && !p[id]) { p[id] = iso(today()); pts(10); coinAdd("gotd:" + id); doneMap()["g:" + iso(today())] = iso(today()); syncDay(); }
   save();
 }
 function gotdSummary(){
@@ -1669,7 +1676,7 @@ function viewForalder(){
 /* ---------- Spel: varje klar uppgift låser upp en omgång, högst tre om dagen, högst tre minuter per omgång ----------
    Topplistan delas via tabellen board: en rad per barn med veckans summor, rekord och bästa varvet i Banracet.
    Föräldrar provspelar. Inget sparas för dem. */
-const SP_MAX = 3, SP_PB = 5;
+const SP_MAX = 5, SP_PB = 5, SP_BANK = 20, SP_HANG = 5;
 const SP_COL = { k1: "#E8502A", k2: "#D6337F" };
 const SPG = {
   race:  { name: "Banracet", icon: "🏎️", desc: "Tre varv runt banan. Akta oljefläckarna! Du kör mot syskonets bästa varv." },
@@ -1690,10 +1697,22 @@ function plAdd(n){
   o[d] = Math.max(0, (o[d] || 0) + n);
   const cut = iso(addDays(today(), -400)); Object.keys(o).forEach(x => { if (x < cut) delete o[x]; });
 }
-function spLeft(){
-  const it = todaysItems(), m = doneMap(), done = it.all.filter(x => m[x.key]).length, a = spOf(), used = a.day === iso(today()) ? a.n : 0;
-  return { done, used, left: Math.max(0, Math.min(done, SP_MAX) - used) };
+/* Mynt: ett spel kostar 1 mynt. Mynt tjänas på klara uppgifter och övningar, en gång per sak och dag. Hänga gubbe är gratis. */
+function spBank(){
+  const a = spOf();
+  if (a.coins == null) { const it = todaysItems(), m = doneMap(), done = it.all.filter(x => m[x.key]).length, used = a.day === iso(today()) ? a.n : 0; a.coins = Math.max(0, Math.min(done, 3) - used); }
+  return a;
 }
+function coinAdd(key){
+  if (!DATA || !DATA.kids[st.kid]) return false;
+  const a = spBank(), d = iso(today()); if (a.cd !== d) { a.cd = d; a.ck = {}; }
+  if (a.ck[key]) return false; a.ck[key] = 1; a.coins = Math.min(SP_BANK, (a.coins || 0) + 1); return true;
+}
+function spLeft(){
+  const a = spBank(), used = a.day === iso(today()) ? a.n : 0, coins = a.coins || 0;
+  return { coins, used, left: used >= SP_MAX ? 0 : coins };
+}
+const coinHtml = n => '<span class="coinc"><i class="coin" aria-hidden="true"></i>' + n + "</span>";
 function weekSum(k, mon){ const o = (st.pl || {})[k] || {}, m0 = parse(mon); let s = 0; for (let i = 0; i < 7; i++) s += o[iso(addDays(m0, i))] || 0; return s; }
 function boardMine(){
   const k = st.kid, a = spOf(k), wk = {}, mons = new Set(Object.keys(a.wk || {}));
@@ -1740,14 +1759,14 @@ function spFmt(id, v){ return id === "race" ? spSec(v / 1000) : id === "snake" ?
 function viewSpel(){
   let h = header();
   const real = spReal(), L = spLeft(), a = spOf(), b = boardStats();
-  if (real) h += '<div class="sp-tok' + (L.left ? " on" : "") + '"><b>' + (L.left ? "🎮 " + L.left + (L.left === 1 ? " omgång" : " omgångar") + " att spela" : L.used >= SP_MAX ? "Dagens tre omgångar är spelade" : "Klara en uppgift så låser du upp en omgång") +
-    "</b><span>" + L.used + " av " + SP_MAX + " spelade i dag. Varje klar uppgift ger en omgång.</span></div>";
+  if (real) h += '<div class="sp-tok' + (L.left ? " on" : "") + '"><b>' + coinHtml(L.coins) + " mynt" + (L.used >= SP_MAX ? " · dagens " + SP_MAX + " spel är spelade" : L.coins ? " att spela för" : " · klara en uppgift eller övning") +
+    "</b><span>Ett spel kostar 1 mynt. Du får 1 mynt för varje klar uppgift, läxpass, övning och Grej of the Day. Hänga gubbe är gratis, och " + SP_HANG + " klarade ord ger 1 mynt. " + L.used + " av högst " + SP_MAX + " spel spelade i dag.</span></div>";
   else h += '<div class="sp-tok"><b>Provspela</b><span>Som förälder provspelar du. Inget sparas och inga poäng räknas.</span></div>';
   h += '<div class="sec"><h3>Spelen</h3><div class="sp-games">' + SPL.map(id => {
-    const g = SPG[id], rec = real && (a.best || {})[id] ? spFmt(id, a.best[id]) : "", none = id === "hang" && !SPX.hang.count(st.kid), dis = (real && !L.left) || none ? " disabled" : "";
+    const g = SPG[id], rec = real && (a.best || {})[id] ? spFmt(id, a.best[id]) : "", none = id === "hang" && !SPX.hang.count(st.kid), free = id === "hang", dis = (real && !free && !L.left) || none ? " disabled" : "";
     return '<div class="sp-g"><div class="sp-ic" aria-hidden="true">' + g.icon + '</div><div class="grow"><b>' + g.name + "</b><span>" + esc(none ? "Inga glosor inlagda just nu." : g.desc) + "</span>" + (rec ? '<span class="sp-rec">Ditt rekord: ' + esc(rec) + "</span>" : "") + "</div>" +
       '<div class="sp-btns">' + (g.duo ? '<button class="btn" data-act="spel" data-id="' + id + '" data-mode="solo"' + dis + '>Mot datorn</button><button class="btn ghost" data-act="spel" data-id="' + id + '" data-mode="duo"' + dis + ">Två spelare</button>"
-        : '<button class="btn" data-act="spel" data-id="' + id + '"' + dis + ">Spela</button>") + "</div></div>";
+        : '<button class="btn" data-act="spel" data-id="' + id + '"' + dis + ">" + (free ? "Spela gratis" : "Spela") + "</button>") + "</div></div>";
   }).join("") + "</div></div>";
   const rows = b.kids.map(k => { const x = (b.rows[k].wk || {})[b.cur] || {}; return { k, t: x.t || 0, g: x.g || 0, s: (x.t || 0) + (x.g || 0) }; }).sort((p, q) => q.s - p.s), top = rows[0].s;
   h += '<div class="sec"><h3>Veckans topplista · v. ' + weekNo(today()) + '</h3><table class="sp-tab"><thead><tr><th></th><th>Uppgifter</th><th>Spel</th><th>Totalt</th></tr></thead><tbody>' +
@@ -1765,7 +1784,7 @@ function viewSpel(){
 function spCta(){
   if (!spReal()) return "";
   const L = spLeft(); if (!L.left) return "";
-  return '<button class="sp-cta" data-act="tab" data-id="spel">🎮 ' + L.left + (L.left === 1 ? " spelomgång upplåst" : " spelomgångar upplåsta") + " · Till spelen ➜</button>";
+  return '<button class="sp-cta" data-act="tab" data-id="spel">' + coinHtml(L.coins) + " mynt att spela för · Till spelen ➜</button>";
 }
 
 /* ---------- Spelmotorn: helskärm ovanpå appen, så att omritningar av appen inte stör ---------- */
@@ -1773,7 +1792,7 @@ let A = null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function spStart(id, mode){
   if (A) return;
-  if (spReal() && !spLeft().left) return;
+  if (spReal() && id !== "hang" && !spLeft().left) return;
   const ov = document.createElement("div"); ov.className = "sp-ov"; ov.id = "sp-ov";
   ov.innerHTML = '<div class="sp-hud"><b id="sp-t">0:00</b><span id="sp-s"></span><button type="button" class="sp-x" data-sp="quit">Avsluta</button></div><div class="sp-stage"><canvas id="sp-c"></canvas></div><div class="sp-msg" id="sp-m"></div>';
   document.body.appendChild(ov); document.body.classList.add("sp-on");
@@ -1797,12 +1816,12 @@ function spIntro(){
   const X = SPX[A.id], how = (A.mode === "duo" && X.howDuo) || X.how, m = document.getElementById("sp-m");
   m.innerHTML = '<div class="sp-card"><div class="sp-big-ic" aria-hidden="true">' + SPG[A.id].icon + "</div><h2>Så spelar du " + esc(SPG[A.id].name) + (A.mode === "duo" ? " två och två" : "") + '</h2><ul class="sp-how">' +
     how.map(l => '<li><span aria-hidden="true">' + l[0] + "</span><span>" + esc(l[1]) + "</span></li>").join("") + "</ul>" +
-    (A.real ? '<p class="sp-note">Omgången räknas när du trycker på Kör.</p>' : "") + '<button class="btn" type="button" data-sp="go">Kör!</button><button class="btn plain" type="button" data-sp="quit">Tillbaka</button></div>';
+    (A.real ? '<p class="sp-note">' + (A.id === "hang" ? "Gratis. " + SP_HANG + " klarade ord ger 1 mynt." : "Spelet kostar 1 mynt när du trycker på Kör.") + "</p>" : "") + '<button class="btn" type="button" data-sp="go">Kör!</button><button class="btn plain" type="button" data-sp="quit">Tillbaka</button></div>';
   m.classList.add("on");
 }
 function spGo(){
   if (!A || A.state !== "intro") return;
-  if (A.real) { if (!spLeft().left) { spClose(); return; } const a = spOf(A.kid), d = iso(today()); if (a.day !== d) { a.day = d; a.n = 0; } a.n++; save(); }
+  if (A.real && A.id !== "hang") { if (!spLeft().left) { spClose(); return; } const a = spBank(), d = iso(today()); if (a.day !== d) { a.day = d; a.n = 0; } a.n++; a.coins = Math.max(0, (a.coins || 0) - 1); save(); }
   document.getElementById("sp-m").classList.remove("on"); A.state = "cd"; A.cd = 3; A.last = 0;
 }
 function spResize(){
@@ -1841,21 +1860,23 @@ function spLoop(ts){
 }
 function spEnd(){
   const X = SPX[A.id], r = X.result(A); A.state = "end";
-  let bonus = 0, pb = false, first = false, gp = 0;
+  let bonus = 0, pb = false, first = false, gp = 0, won = 0;
   if (A.real && A.mode !== "duo") {
     const a = spOf(A.kid), best = a.best || (a.best = {}), prev = best[A.id];
     if (r.rec != null && (prev == null || r.better(r.rec, prev))) { best[A.id] = r.rec; if (prev == null) first = true; else { pb = true; bonus = SP_PB; } }
     if (r.extra) r.extra(a);
     gp = r.pts + bonus;
     const w = monOf(today()); a.wk = a.wk || {}; a.wk[w] = (a.wk[w] || 0) + gp;
+    if (A.id === "hang" && A.solved >= SP_HANG) for (let i = 1; i <= 2; i++) if (coinAdd("hang" + i)) { won = 1; break; }
     save(); cloudSoon(300);
   }
-  const left = A.real ? spLeft().left : 0;
+  const L2 = A.real ? spLeft() : null;
   const m = document.getElementById("sp-m");
   m.innerHTML = '<div class="sp-card"><div class="sp-big-ic" aria-hidden="true">' + SPG[A.id].icon + "</div><h2>" + esc(r.title) + "</h2><p>" + r.lines.map(esc).join("<br>") + "</p>" +
     (A.real && A.mode !== "duo" ? '<div class="sp-pts">+' + gp + " spelpoäng</div>" + (pb ? '<p class="sp-pb">Nytt personbästa! +' + SP_PB + " extra</p>" : first ? '<p class="sp-pb">Ditt första rekord!</p>' : "")
       : A.mode === "duo" ? '<p class="sp-note">Två spelare ger inga poäng.</p>' : '<p class="sp-note">Provspel. Inget sparas.</p>') +
-    (A.real ? '<p class="sp-note">' + (left ? left + (left === 1 ? " omgång kvar i dag." : " omgångar kvar i dag.") : "Klara fler uppgifter för fler omgångar, högst tre om dagen.") + "</p>" : "") +
+    (won ? '<p class="sp-pb">' + coinHtml("+1") + " mynt för " + SP_HANG + " klarade ord!</p>" : "") +
+    (A.real ? '<p class="sp-note">Du har ' + coinHtml(L2.coins) + " mynt." + (L2.used >= SP_MAX ? " Dagens " + SP_MAX + " spel är spelade." : !L2.coins ? " Klara en uppgift eller övning för fler." : "") + "</p>" : "") +
     '<button class="btn" type="button" data-sp="close">Klar</button></div>';
   m.classList.add("on");
 }
@@ -2160,7 +2181,7 @@ SPX.hang = (() => {
   return {
     W, H, limit: 180, hint: "Tryck på bokstäverna", count: kid => pool(kid).length,
     how: [["🔤", "Du får ordet på svenska eller en beskrivning av det. Tryck på bokstäverna och stava rätt ord."], ["❌", "Sju fel bokstäver, sedan är gubben hängd och du får ett nytt ord."],
-      ["💡", "Efter tre fel kan du få en ledtråd."], ["⏱️", "Klara så många ord du hinner på tre minuter. Varje ord ger 1 spelpoäng."]],
+      ["💡", "Efter tre fel kan du få en ledtråd."], ["⏱️", "Klara så många ord du hinner på tre minuter. Varje ord ger 1 spelpoäng."], ["🪙", "Gratis att spela. Fem klarade ord i en omgång ger 1 mynt, högst två gånger om dagen."]],
     init(A){ const p = pool(A.kid); A.words = shuffle(p); A.wi = -1; A.solved = 0; A.failed = 0; A.pause = 0;
       A.keysL = [...BASE].concat([...new Set(p.map(x => x.w).join(""))].filter(ch => !BASE.includes(ch) && /[a-zà-ÿß]/i.test(ch)).sort()).slice(0, 35);
       A.ky = H - Math.ceil(A.keysL.length / 7) * KH - 6; if (p.length) next(A); else A.done = "tom"; },
@@ -2227,7 +2248,7 @@ document.addEventListener("click", e => {
   else if (act === "kid") { if (isKidUser()) return; st.kid = b.dataset.id; S = null; M = null; D = null; G = null; stopBonus(); save(); }
   else if (act === "toggle") {
     const m = doneMap(), k = b.dataset.key;
-    if (m[k]) { delete m[k]; pts(-5); } else { m[k] = k[0] === "h" || k[0] === "t" ? iso(today()) : true; pts(5); }
+    if (m[k]) { delete m[k]; pts(-5); } else { m[k] = k[0] === "h" || k[0] === "t" ? iso(today()) : true; pts(5); coinAdd("t:" + k); }
     syncDay(); save();
   }
   else if (act === "week") { const n = Number(b.dataset.n); weekOffset = n === 0 ? 0 : Math.max(0, weekOffset + n); }
@@ -2247,7 +2268,7 @@ document.addEventListener("click", e => {
   else if (act === "mission") { M.i = Number(b.dataset.n); M.shown = false; }
   else if (act === "mshow") M.shown = true;
   else if (act === "mback") { if (M.i == null) M = null; else { M.i = null; M.shown = false; } }
-  else if (act === "rate") { const g = gameState(M.id), v = Number(b.dataset.v); if (v === 3 && g.mis[M.i] !== 3) pts(3); g.mis[M.i] = v; M.i = null; M.shown = false; save(); }
+  else if (act === "rate") { const g = gameState(M.id), v = Number(b.dataset.v); if (v === 3 && g.mis[M.i] !== 3) { pts(3); coinAdd("mis:" + M.id + ":" + M.i); } g.mis[M.i] = v; M.i = null; M.shown = false; save(); }
   else if (act === "study") startStudy(b.dataset.id, Number(b.dataset.k));
   else if (act === "show") S.shown = true;
   else if (act === "knew") {
@@ -2262,7 +2283,7 @@ document.addEventListener("click", e => {
   }
   else if (act === "read") {
     const m = readMap(), d = iso(today()), old = m[d] || 0, n = Number(b.dataset.n), nu = n === 1 ? (old >= 1 ? 0 : 1) : (old >= 2 ? 1 : 2);
-    if (nu) m[d] = nu; else delete m[d]; pts((nu - old) * 5);
+    if (nu) m[d] = nu; else delete m[d]; pts((nu - old) * 5); if (nu > old) coinAdd("read:" + nu);
     if (nu > old && readLeft() === 0) delete st.rt[st.kid];
     save();
   }
