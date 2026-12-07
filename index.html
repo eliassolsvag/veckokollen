@@ -143,7 +143,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--kid);outline-of
 .timer .bar{flex-basis:100%;margin:0}
 .empty{color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:14px}
 .ev{display:flex;gap:10px;align-items:baseline;border-left:5px solid var(--muted);background:var(--surface);border-radius:0 10px 10px 0;padding:8px 12px}
-.ev.prov{border-color:var(--bad)} .ev.traning{border-color:var(--info)} .ev.skola{border-color:var(--good)} .ev.laxa{border-color:var(--kid)} .ev.lunch{border-color:var(--star)}
+.ev.prov{border-color:var(--bad)} .ev.traning{border-color:var(--info)} .ev.skola{border-color:var(--good)} .ev.laxa{border-color:var(--kid)} .ev.lunch{border-color:var(--star)} .ev.middag{border-color:var(--star)}
 .ev .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);flex:none;width:62px}
 .weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .weeknav button{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:48px;min-height:44px;padding:0 14px;font-weight:700}
@@ -278,6 +278,7 @@ nav button[aria-current="page"]{background:var(--kid-soft);box-shadow:inset 0 -4
 .jlist{list-style:none;margin:0;padding:0}
 .jlist li{padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
 .jlist li:first-child{border-top:0}
+.jlist li.cur{background:var(--kid-soft);margin:0 -10px;padding:10px;border-radius:10px}
 /* Versionsnummer och nyheter */
 .ver{margin:26px 0 8px;padding:12px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
 .ver summary{cursor:pointer;font-weight:600;list-style-position:inside}
@@ -455,6 +456,9 @@ const lessons = (kid, date) => { if (isOff(date, kid)) return []; const dl = (((
   return ex.length ? ex.concat(base).sort((a, b) => parseFloat(a[0]) - parseFloat(b[0])) : base; };
 const lunch = (kid, date) => ((DATA.lunch || {})[kid] || {})[iso(date)];
 const lunchTxt = l => l.join(". Vegetariskt: ");
+/* Veckans mat hemma: middag per dag och mellanmål efter skolan. Visas för barnen bara när de är i det hemmet. */
+const mealsOn = (date, all) => { const d = iso(date), m = (DATA.meals || []).find(x => d >= x.from && d <= x.to); if (!m || (!all && m.home && home(date) !== m.home)) return null;
+  return { m, dinner: (m.dinner || [])[Math.round((parse(d) - parse(m.from)) / 864e5)] || null, snacks: m.snacks || [] }; };
 /* Var barnen är: jämna veckor hos pappa, udda hos mamma. DATA.homeOverride gäller före regeln (t.ex. jul och nyår). */
 const home = d => { const x = iso(d), o = ((DATA && DATA.homeOverride) || []).find(o => x >= o.from && x <= o.to); return o ? o.home : (weekNo(d) % 2 ? "mamma" : "pappa"); };
 const homeWeek = d => {
@@ -642,10 +646,11 @@ function eventsOn(date){
     if (e.date === d || (e.from && d >= e.from && d <= e.to) || (e.yearly && e.yearly === d.slice(5)) || (e.weekdays && e.weekdays.includes(w) && (!e.until || d <= e.until))) out.push(e);
   });
   const lu = lunch(st.kid, date); if (lu) out.push({ sum: true, type: "lunch", title: lunchTxt(lu) });
+  const ml = mealsOn(date); if (ml && ml.dinner) out.push({ sum: true, type: "middag", title: ml.dinner });
   DATA.homework.forEach(h => { if (h.who === st.kid && h.plan) { for (let k = 0; k < h.plan.n; k++) if (passDate(h, k) === d) out.push({ title: h.subject + ": " + (h.short ? h.short + ", pass " : "pluggpass ") + (k + 1) + " av " + h.plan.n, type: "laxa" }); return; } if (h.who === st.kid && (h.weekday != null ? (h.weekday === w && !isOff(d)) : h.due === d)) out.push({ title: h.subject + ": " + h.title, type: "laxa", ex: h.ex }); });
   return out;
 }
-const TYPE = { prov: "Prov", traning: "Träning", skola: "Skola", info: "Info", laxa: "Läxa", lunch: "Lunch" };
+const TYPE = { prov: "Prov", traning: "Träning", skola: "Skola", info: "Info", laxa: "Läxa", lunch: "Lunch", middag: "Middag" };
 const evHtml = e => '<div class="ev ' + esc(e.type) + '"><span class="k">' + (TYPE[e.type] || "Info") + '</span><span class="grow">' +
   (e.time ? esc(e.time) + " " : "") + esc(e.title) + exChip(e) + "</span></div>";
 
@@ -987,6 +992,11 @@ function viewJag(){
     (x.x.note ? '<br><span class="s">' + esc(x.x.note) + "</span>" : "") + (x.x.steps ? '<br><span class="s">' + x.x.steps.map(esc).join(" · ") + "</span>" : "") +
     '</span><span class="chip">+' + (x.x.pts || 10) + "</span></button>";
   h += '<section class="sec"><h2>I dag</h2>' + (it.length ? it.map(row).join("") : '<p class="date">Inget att bocka av i dag.</p>') + "</section>";
+  const mw = mealsOn(t, true) || mealsOn(addDays(t, 7 - wd(t)), true);
+  if (mw) { const w0 = parse(mw.m.from);
+    h += '<section class="sec"><h2>Veckans mat</h2><ul class="jlist">' + (mw.m.dinner || []).map((x, i) => { const dx = addDays(w0, i), cur = iso(dx) === d;
+      return "<li" + (cur ? ' class="cur"' : "") + "><b>" + esc(nice(dx)) + (cur ? " · i dag" : "") + "</b><br>" + esc(x) + "</li>"; }).join("") +
+      (mw.snacks.length ? "<li><b>Mellanmål efter skolan</b><br>" + mw.snacks.map(esc).join(" · ") + "</li>" : "") + "</ul></section>"; }
   /* Kommande: egna engångsuppgifter, egna händelser, familjehändelser och byten */
   const up = [];
   for (let i = 1; i <= 14; i++) {
@@ -1021,11 +1031,13 @@ function viewJag(){
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const PUSH_REL = { v: "2.5", d: "2026-12-07", items: [
+const PUSH_REL = { v: "2.6", d: "2026-12-07", items: [
     "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.5", d: "2026-12-07", items: [
+    "Veckans mat: dagens middag och förslag på mellanmål efter skolan syns under I dag och i kalendern."] },
   { v: "2.4", d: "2026-12-07", items: [
     "Föräldrar kan få en egen flik med egna uppgifter, poäng, svit och kalender, avstämd mot barnens vecka. Bara du ser din flik."] },
   { v: "2.3", d: "2026-12-07", items: [
@@ -1101,6 +1113,9 @@ function viewIdag(){
   if (ev.length) h += '<div class="sec"><h3>I dag i kalendern</h3><div class="list">' + ev.map(evHtml).join("") + "</div></div>";
   if (ls.length) h += '<div class="sec"><h3>Skoldagen</h3><div class="list">' + ls.map(l => '<div class="ev skola"><span class="k">' + esc(l[0]) + '</span><span class="grow">' + esc(l[2]) + ' <span style="color:var(--muted)">till ' + esc(l[1]) + "</span></span></div>").join("") +
     (l => l ? '<div class="ev lunch"><span class="k">Lunch</span><span class="grow">' + esc(lunchTxt(l)) + "</span></div>" : "")(lunch(st.kid, today())) + "</div></div>";
+  h += (ml => ml && (ml.dinner || (ls.length && ml.snacks.length)) ? '<div class="sec"><h3>Mat i dag</h3><div class="list">' +
+    (ls.length && ml.snacks.length ? '<div class="ev middag"><span class="k">Mellis</span><span class="grow">Efter skolan, välj ett: ' + ml.snacks.map(esc).join(" · ") + "</span></div>" : "") +
+    (ml.dinner ? '<div class="ev middag"><span class="k">Middag</span><span class="grow">' + esc(ml.dinner) + "</span></div>" : "") + "</div></div>" : "")(mealsOn(today()));
   h += section("Morgon", it.morgon, x => taskBtn(x, x.r.title), "Inget inlagt.");
   h += section('Skolan <span class="chip">Före skärmtid</span>', it.hw, x => x.pass != null ? passRow(x) : '<div class="task" style="padding:0">' +
     taskBtn(x, x.h.subject + ": " + x.h.title, "Till " + nice(parse(x.due)) + (x.due < d ? ". Försenad." : ""), x.h.ex, ' style="border:0;flex:1"') +
