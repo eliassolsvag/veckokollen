@@ -1069,11 +1069,13 @@ function viewJag(){
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const PUSH_REL = { v: "2.12", d: "2026-12-07", items: [
+const PUSH_REL = { v: "2.13", d: "2026-12-07", items: [
     "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.12", d: "2026-12-07", items: [
+    "Nytt spel: Kanonborgen. Lobba kanonkulor över berget med rätt vinkel och krut, och träffa krutlagret i den andra borgen. Mot datorn eller två spelare."] },
   { v: "2.11", d: "2026-12-07", items: [
     "I jakterna får du mynt först när du har alla rätt på en bana. Försök igen tills du klarar den utan fel."] },
   { v: "2.10", d: "2026-12-07", items: [
@@ -1688,9 +1690,10 @@ const SPG = {
   snake: { name: "Ormen", icon: "🐍", desc: "Ät så många äpplen du hinner på två minuter. Svep för att svänga." },
   pong:  { name: "Studs", icon: "🏓", desc: "Först till 7. Mot datorn, eller två spelare på samma skärm.", duo: true },
   battle:{ name: "Fältslaget", icon: "⚔️", desc: "Två arméer och en kanon var. Skjut fienden innan den når din sida.", duo: true },
+  castle:{ name: "Kanonborgen", icon: "🏰", desc: "Lobba kanonkulor över berget och träffa krutlagret i den andra borgen.", duo: true },
   hang:  { name: "Hänga gubbe", icon: "🔤", desc: "Stava glosorna rätt. Du får ordet på svenska eller en beskrivning." }
 };
-const SPL = ["race", "battle", "snake", "pong", "hang"];
+const SPL = ["race", "castle", "battle", "snake", "pong", "hang"];
 const monOf = d => iso(addDays(d, -wd(d)));
 /* Barnen ser bara sitt eget innehåll, men topplistan behöver båda namnen. */
 const spKids = () => (DATA.players && DATA.players.length ? DATA.players.map(x => x.id) : Object.keys(DATA.kids));
@@ -1760,7 +1763,7 @@ function boardStats(){
   return { kids, rows, cur, stars, last };
 }
 const spSec = s => (Math.round(s * 10) / 10).toFixed(1).replace(".", ",") + " s";
-function spFmt(id, v){ return id === "race" ? spSec(v / 1000) : id === "snake" ? v + " äpplen" : id === "hang" ? v + " ord" : "vann med " + v; }
+function spFmt(id, v){ return id === "race" ? spSec(v / 1000) : id === "snake" ? v + " äpplen" : id === "hang" ? v + " ord" : id === "castle" ? v + " skott" : "vann med " + v; }
 function viewSpel(){
   let h = header();
   const real = spReal(), L = spLeft(), a = spOf(), b = boardStats();
@@ -1781,7 +1784,7 @@ function viewSpel(){
     '<p class="sp-note">Nollställs på måndag. Den som har flest poäng när veckan är slut får en ★.' +
     (b.last && b.last.w === monOf(addDays(today(), -7)) ? " Förra veckans vinnare: " + b.last.win.map(k => esc(spName(k))).join(" och ") + " ★" : "") + "</p></div>";
   const recs = SPL.map(id => { let bk = null, bv = null;
-    b.kids.forEach(k => { const v = ((b.rows[k] || {}).best || {})[id]; if (!v) return; if (bv == null || (id === "race" ? v < bv : v > bv)) { bv = v; bk = k; } });
+    b.kids.forEach(k => { const v = ((b.rows[k] || {}).best || {})[id]; if (!v) return; if (bv == null || (id === "race" || id === "castle" ? v < bv : v > bv)) { bv = v; bk = k; } });
     return bk ? "<li><b>" + SPG[id].name + "</b> · " + esc(spFmt(id, bv)) + " · " + esc(spName(bk)) + "</li>" : ""; }).join("");
   if (recs) h += '<div class="sec"><h3>Rekord</h3><ul class="jlist">' + recs + "</ul></div>";
   return h;
@@ -2225,6 +2228,105 @@ SPX.hang = (() => {
     },
     hud(A){ return "Hänga gubbe · " + A.solved + " ord"; },
     result(A){ return { title: A.solved + (A.solved === 1 ? " ord" : " ord") + " klarade", lines: [A.failed ? A.failed + " ord missade" : "Inga missade ord!"], pts: Math.min(10, A.solved), rec: A.solved || null, better: (x, y) => x > y }; }
+  };
+})();
+
+/* Kanonborgen: två borgar med ett berg emellan. Turas om att skjuta, träffa krutlagret i motståndarens borg. Ritas i låg upplösning för pixelgrafik. */
+SPX.castle = (() => {
+  const W = 540, H = 800, FW = 270, FH = 210, GY = 190, C = 6, G = 150;
+  const TPL = [["#   C   #", "## ### ##", "#########", "####K####", "#########"], ["C        ", "##     ##", "###   ###", "#########", "###K#####", "#########"], ["    C    ", "   ###   ", "  #####  ", " ####### ", "####K####", "#########"]];
+  const SKY = ["#000022", "#000044", "#001166", "#002288", "#0033AA", "#2244BB", "#4455CC", "#7755BB", "#AA55AA", "#CC6688", "#EE7766", "#FF9955", "#FFBB55", "#FFDD77"];
+  const FONT = "bold 22px 'Courier New', Courier, monospace";
+  const cv = () => { const c = document.createElement("canvas"); c.width = FW; c.height = FH; return c; };
+  function build(A){
+    A.h = new Float32Array(FW).fill(GY); const peak = 55 + Math.random() * 50, ph = Math.random() * 6;
+    for (let x = 70; x < 200; x++) { const t = (x - 70) / 130; A.h[x] = GY - peak * Math.pow(Math.sin(Math.PI * t), 1.3) * (1 + 0.12 * Math.sin(t * 17 + ph)); }
+    A.br = []; A.can = [];
+    for (let s = 0; s < 2; s++) { const tp = TPL[Math.floor(Math.random() * TPL.length)], x0 = s ? FW - 8 - 9 * C : 8, y0 = GY - tp.length * C;
+      tp.forEach((row, r) => [...row].forEach((ch, c) => { const col = s ? 8 - c : c, x = x0 + col * C, y = y0 + r * C; if (ch === "C") A.can[s] = { x: x + C / 2, y: y + C }; else if (ch !== " ") A.br.push({ x, y, side: s, k: ch === "K", alive: true }); })); }
+  }
+  const vel = (s, ang, pw) => { const a = ang * Math.PI / 180, v = pw * 2; return { vx: (s ? -1 : 1) * Math.cos(a) * v, vy: -Math.sin(a) * v }; };
+  function hitAt(A, x, y, t){
+    if (x < -30 || x > FW + 30 || y > FH + 5) return { t: "out" };
+    if (t > 0.12) for (const b of A.br) if (b.alive && x >= b.x && x < b.x + C && y >= b.y && y < b.y + C) return { t: "brick", b };
+    const xi = Math.round(x); if (xi >= 0 && xi < FW && y >= A.h[xi]) return { t: "ground" };
+    return null;
+  }
+  function dry(A, s, ang, pw){ const v = vel(s, ang, pw); let x = A.can[s].x, y = A.can[s].y - 5, vx = v.vx, vy = v.vy; for (let t = 0; t < 14; t += 1 / 90) { vx += A.wind / 90; vy += G / 90; x += vx / 90; y += vy / 90; if (hitAt(A, x, y, t)) break; } return { x, y }; }
+  function explode(A, x, y, s){
+    A.boomAt = { x, y, t: 0, big: false }; A.lastHit[s] = { x, y }; A.shake = 0.2;
+    A.br.forEach(b => { if (!b.alive) return; const d = Math.hypot(b.x + C / 2 - x, b.y + C / 2 - y);
+      if (b.k) { if (d < 5.5) { b.alive = false; A.win = 1 - b.side; A.boomAt = { x: b.x + 3, y: b.y + 3, t: 0, big: true }; A.shake = 0.9; A.br.forEach(o => { if (o.side === b.side && o.alive && Math.random() < 0.8) o.alive = false; }); } }
+      else if (d < 9) { b.alive = false; if (b.side !== s) A.dmg[s]++; } });
+    for (let dx = -7; dx <= 7; dx++) { const xi = Math.round(x) + dx; if (xi < 0 || xi >= FW) continue; const d = y + Math.sqrt(49 - dx * dx); if (A.h[xi] < d) A.h[xi] = Math.min(205, d); }
+    A.dirty = true; fxBurst(A, x * 2, y * 2, "#FFDD55", A.boomAt.big ? 60 : 14, A.boomAt.big ? 320 : 150); if (A.boomAt.big) fxBurst(A, x * 2, y * 2, "#FF6622", 60, 260);
+  }
+  function fire(A){ const s = A.turn, v = vel(s, A.ang[s], A.pw[s]); A.shell = { x: A.can[s].x, y: A.can[s].y - 5, vx: v.vx, vy: v.vy, t: 0 }; A.trail = []; A.shots[s]++; A.phase = "fly"; fxBurst(A, A.can[s].x * 2, (A.can[s].y - 5) * 2, "#fff", 8, 90); }
+  const human = A => A.mode === "duo" || A.turn === 0;
+  function paint(A){
+    const b = A.buf.getContext("2d"); SKY.forEach((c, i) => { b.fillStyle = c; b.fillRect(0, Math.floor(i * GY / SKY.length), FW, Math.ceil(GY / SKY.length) + 1); });
+    b.fillStyle = "#fff"; for (let i = 0; i < 26; i++) b.fillRect((i * 97) % FW, (i * 41) % 60, 1, 1);
+    for (let y = -20; y <= 20; y++) { if (y > 2 && y % 4 === 0) continue; const w = Math.floor(Math.sqrt(400 - y * y)); b.fillStyle = y < -6 ? "#FFEE88" : y < 6 ? "#FFBB44" : "#FF7744"; b.fillRect(135 - w, 150 + y, w * 2, 1); }
+    b.fillStyle = "#3B2A6B"; for (let x = 0; x < FW; x++) { const y = 168 - 14 * Math.sin(x / 31) - 8 * Math.sin(x / 13 + 2); b.fillRect(x, y, 1, GY - y); }
+    for (let x = 0; x < FW; x++) { const y0 = Math.round(A.h[x]); for (let y = y0; y < FH; y++) { const d = y - y0; b.fillStyle = d < 2 ? "#44DD44" : d < 4 ? ((x + y) % 2 ? "#22AA22" : "#44DD44") : d < 14 ? ((x + y) % 2 ? "#AA7733" : "#885522") : ((x + y) % 2 ? "#885522" : "#553311"); b.fillRect(x, y, 1, 1); } }
+    A.br.forEach(k => { if (!k.alive) return; if (k.k) { b.fillStyle = "#AA0000"; b.fillRect(k.x, k.y, C, C); b.fillStyle = "#FF4444"; b.fillRect(k.x + 1, k.y + 1, 4, 1); b.fillStyle = "#FFEE00"; b.fillRect(k.x + 2, k.y + 2, 2, 2); b.fillStyle = "#550000"; b.fillRect(k.x, k.y + 5, C, 1); return; }
+      b.fillStyle = "#AAAAAA"; b.fillRect(k.x, k.y, C, C); b.fillStyle = "#EEEEEE"; b.fillRect(k.x, k.y, C, 1); b.fillRect(k.x, k.y, 1, C); b.fillStyle = "#555555"; b.fillRect(k.x, k.y + 5, C, 1); b.fillRect(k.x + 5, k.y, 1, C); b.fillStyle = "#888888"; b.fillRect(k.x + 2 + ((k.y / C) % 2) * 2, k.y + 2, 1, 2); });
+    A.dirty = false;
+  }
+  const bevel = (g, x, y, w, h, col, down) => { g.fillStyle = col; g.fillRect(x, y, w, h); g.fillStyle = down ? "#000" : "#fff"; g.fillRect(x, y, w, 4); g.fillRect(x, y, 4, h); g.fillStyle = down ? "#fff" : "#000"; g.fillRect(x, y + h - 4, w, 4); g.fillRect(x + w - 4, y, 4, h); };
+  const SL = [{ y: 530, k: "ang", lab: "VINKEL", lo: 10, hi: 85, u: "°" }, { y: 620, k: "pw", lab: "KRUT", lo: 20, hi: 100, u: "" }];
+  return {
+    W, H, limit: 180, hint: "Ställ in vinkel och krut, tryck ELD", hintDuo: "Turas om att skjuta",
+    how: [["🎚️", "Dra i reglagen för VINKEL och KRUT. Tryck sedan på ELD!"], ["⛰️", "Kulan ska över berget. Vinden ändras varje omgång, se pilarna."], ["✖️", "Krysset visar var ditt förra skott landade. Justera lite i taget."],
+      ["💥", "Skjut hål i muren och träffa det röda krutlagret, då sprängs borgen och du vinner."], ["⏱️", "Tar tiden slut vinner den som har skjutit bort flest stenar."]],
+    howDuo: [["👫", "Turas om. Den vänstra borgen skjuter först. Skicka skärmen mellan er."], ["🎚️", "Dra i reglagen för VINKEL och KRUT. Tryck sedan på ELD!"], ["⛰️", "Kulan ska över berget. Vinden ändras varje omgång."],
+      ["💥", "Träffa det röda krutlagret i den andra borgen så vinner du. Två spelare ger inga poäng."]],
+    init(A){ A.buf = cv(); A.frm = cv(); build(A); A.ang = [50, 50]; A.pw = [60, 60]; A.turn = 0; A.phase = "aim"; A.shots = [0, 0]; A.dmg = [0, 0]; A.lastHit = [null, null]; A.win = null; A.wind = Math.round((Math.random() - 0.5) * 30); A.dirty = true; A.shell = null; A.trail = [];
+      A.cols = [A.col, A.mode === "duo" ? A.ocol : "#3B82F6"]; A.names = [A.name, A.mode === "duo" ? A.oname : "Datorn"]; },
+    tap(A, x, y){ if (A.phase === "aim" && human(A) && x > 120 && x < 420 && y > 680 && y < 775) fire(A); },
+    key(A, k){ if (A.phase === "aim" && human(A) && (k === " " || k === "Enter")) fire(A); },
+    step(A, dt){
+      if (A.boomAt) A.boomAt.t += dt;
+      if (A.phase === "aim" && human(A)) A.ptr.forEach(p => SL.forEach(s => { if (Math.abs(p.y - s.y) < 42) A[s.k][A.turn] = Math.round(s.lo + clamp((p.x - 70) / 400, 0, 1) * (s.hi - s.lo)); }));
+      else if (A.phase === "ai") { A.ait -= dt; if (A.ait <= 0) { const m = A.br.find(b => b.k && b.side === 0); let best = null, bd = 1e9;
+          for (let i = 0; i < 50; i++) { const an = 25 + Math.random() * 55, pw = 30 + Math.random() * 70, r = dry(A, 1, an, pw), d = Math.hypot(r.x - m.x - 3, r.y - m.y - 3); if (d < bd) { bd = d; best = [an, pw]; } }
+          const e = Math.max(1.5, 9 - A.shots[1] * 1.2); A.ang[1] = Math.round(clamp(best[0] + (Math.random() - 0.5) * e, 10, 85)); A.pw[1] = Math.round(clamp(best[1] + (Math.random() - 0.5) * e, 20, 100)); fire(A); } }
+      else if (A.phase === "fly") { const s = A.shell; for (let i = 0; i < 4 && A.phase === "fly"; i++) { const d = dt / 4; s.vx += A.wind * d; s.vy += G * d; s.x += s.vx * d; s.y += s.vy * d; s.t += d; const h = hitAt(A, s.x, s.y, s.t);
+          if (h) { if (h.t === "out") { A.lastHit[A.turn] = null; A.bt = 0.5; } else { explode(A, s.x, s.y, A.turn); A.bt = A.win != null ? 2.2 : 0.9; } A.phase = "boom"; A.shell = null; } }
+        if (A.shell) { A.trail.push([s.x, s.y]); if (A.trail.length > 40) A.trail.shift(); } }
+      else if (A.phase === "boom") { A.bt -= dt; if (A.bt <= 0) { if (A.win != null) { A.done = "score"; return; } A.turn ^= 1; A.wind = Math.round((Math.random() - 0.5) * 36); A.trail = []; if (human(A)) A.phase = "aim"; else { A.phase = "ai"; A.ait = 1.1; } } }
+    },
+    draw(A, g){
+      if (A.dirty) paint(A);
+      const f = A.frm.getContext("2d"); f.drawImage(A.buf, 0, 0);
+      for (let s = 0; s < 2; s++) { const c = A.can[s], a = A.ang[s] * Math.PI / 180, dx = (s ? -1 : 1) * Math.cos(a), dy = -Math.sin(a);
+        f.fillStyle = "#222"; for (let i = 0; i < 8; i++) f.fillRect(Math.round(c.x + dx * i) - 1, Math.round(c.y - 4 + dy * i) - 1, 2, 2);
+        f.fillStyle = "#663300"; f.fillRect(c.x - 3, c.y - 3, 6, 3); f.fillStyle = "#000"; f.fillRect(c.x - 3, c.y - 1, 2, 1); f.fillRect(c.x + 1, c.y - 1, 2, 1);
+        const fx = s ? FW - 5 : 3, fy = c.y - 22, wv = Math.floor(A.el * 4) % 2; f.fillStyle = "#EEEEEE"; f.fillRect(fx, fy, 1, 14); f.fillStyle = A.cols[s]; f.fillRect(fx + (s ? -7 : 1), fy + wv, 7, 4); f.fillStyle = "#fff"; f.fillRect(fx + (s ? -5 : 3), fy + 1 + wv, 2, 2);
+        const lh = A.lastHit[s]; if (lh) { f.fillStyle = A.cols[s]; for (let i = -2; i <= 2; i++) { f.fillRect(Math.round(lh.x) + i, Math.round(lh.y) + i, 1, 1); f.fillRect(Math.round(lh.x) + i, Math.round(lh.y) - i, 1, 1); } } }
+      A.trail.forEach((p, i) => { if (i % 3 === 0) { f.fillStyle = "rgba(255,255,255,.7)"; f.fillRect(Math.round(p[0]), Math.round(p[1]), 1, 1); } });
+      if (A.shell) { f.fillStyle = "#000"; f.fillRect(Math.round(A.shell.x) - 1, Math.round(A.shell.y) - 1, 3, 3); f.fillStyle = "#fff"; f.fillRect(Math.round(A.shell.x) - 1, Math.round(A.shell.y) - 1, 1, 1); }
+      const bm = A.boomAt; if (bm && bm.t < (bm.big ? 1.6 : 0.5)) { const k = bm.t / (bm.big ? 1.6 : 0.5), r = Math.round((bm.big ? 46 : 11) * (0.3 + 0.7 * k)); [["#FF4400", r], ["#FFAA00", r * 0.7], ["#FFFF66", r * 0.4]].forEach(([c, rr]) => { f.fillStyle = c; for (let y = -rr; y <= rr; y++) { const w = Math.floor(Math.sqrt(rr * rr - y * y)); if ((y + Math.floor(bm.t * 30)) % 3 || rr < 4) f.fillRect(Math.round(bm.x) - w, Math.round(bm.y + y), w * 2, 1); } }); }
+      g.imageSmoothingEnabled = false; g.drawImage(A.frm, 0, 0, W, 420); g.imageSmoothingEnabled = true;
+      /* panel i Workbench-stil */
+      g.fillStyle = "#0055AA"; g.fillRect(0, 420, W, H - 420); g.fillStyle = "#fff"; g.fillRect(0, 420, W, 4); g.fillStyle = "#FF8800"; g.fillRect(0, 424, W, 4);
+      const s = A.turn, mine = human(A), ws = Math.abs(A.wind), arr = ws < 3 ? "–" : (A.wind > 0 ? "→" : "←").repeat(ws < 9 ? 1 : ws < 14 ? 2 : 3);
+      g.font = FONT; g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = A.cols[s]; g.fillRect(16, 444, 22, 22); g.fillStyle = "#fff"; g.strokeStyle = "#fff"; g.lineWidth = 2; g.strokeRect(16, 444, 22, 22);
+      g.fillText(A.win != null ? A.names[A.win].toUpperCase() + " VANN!" : A.phase === "ai" ? "DATORN SIKTAR..." : A.phase === "aim" ? (A.mode === "duo" ? A.names[s].toUpperCase() + "S TUR" : "DIN TUR") : "SKOTT " + A.shots[s], 48, 456);
+      g.textAlign = "right"; g.fillStyle = "#FF8800"; g.fillText("VIND " + arr + " " + ws, W - 16, 456);
+      SL.forEach(sl => { const v = A[sl.k][s], k = (v - sl.lo) / (sl.hi - sl.lo); g.textAlign = "left"; g.fillStyle = "#fff"; g.font = FONT; g.fillText(sl.lab, 70, sl.y - 34); g.textAlign = "right"; g.fillStyle = "#FF8800"; g.fillText(v + sl.u, 470, sl.y - 34);
+        bevel(g, 62, sl.y - 12, 416, 24, "#000", true); g.fillStyle = "#003377"; g.fillRect(70, sl.y - 4, 400, 8); g.fillStyle = "#fff"; for (let i = 0; i <= 10; i++) g.fillRect(70 + i * 40 - 1, sl.y - 4, 2, 8);
+        bevel(g, 70 + k * 400 - 16, sl.y - 22, 32, 44, mine && A.phase === "aim" ? "#FF8800" : "#8899AA", false); });
+      const on = mine && A.phase === "aim"; bevel(g, 120, 684, 300, 88, on ? "#FF8800" : "#6688AA", !on); g.fillStyle = on ? "#000" : "#CCDDEE"; g.textAlign = "center"; g.font = "bold 40px 'Courier New', Courier, monospace"; g.fillText("ELD!", W / 2, 729);
+      g.font = "bold 15px 'Courier New', Courier, monospace"; g.fillStyle = "#fff"; g.textAlign = "left"; g.fillText(A.names[0].toUpperCase() + " " + A.dmg[0], 16, 784); g.textAlign = "right"; g.fillText(A.dmg[1] + " " + A.names[1].toUpperCase(), W - 16, 784);
+    },
+    hud(A){ return "Kanonborgen · skott " + A.shots[0]; },
+    result(A){
+      const mag = A.win != null, w = mag ? A.win : A.dmg[0] === A.dmg[1] ? -1 : A.dmg[0] > A.dmg[1] ? 0 : 1, line = "Stenar bortskjutna: " + A.names[0] + " " + A.dmg[0] + " – " + A.dmg[1] + " " + A.names[1];
+      if (A.mode === "duo") return { title: w < 0 ? "Oavgjort" : A.names[w] + " vann!", lines: [mag ? "Krutlagret sprängdes!" : "Tiden tog slut.", line], pts: 0, rec: null };
+      return { title: w === 0 ? (mag ? "Borgen sprängd!" : "Du vann på stenar") : w < 0 ? "Oavgjort" : "Datorn vann", lines: [mag && w === 0 ? "Krutlagret träffat på " + A.shots[0] + " skott." : mag ? "Datorn träffade ditt krutlager." : "Tiden tog slut.", line],
+        pts: w === 0 ? (mag ? clamp(13 - A.shots[0], 7, 10) : 5) : w < 0 ? 3 : Math.min(3, Math.floor(A.dmg[0] / 4)), rec: mag && w === 0 ? A.shots[0] : null, better: (x, y) => x < y };
+    }
   };
 })();
 
