@@ -551,7 +551,8 @@ function todaysItems(){
   }).filter(x => !(x.h.weekday != null && isOff(x.due))).filter(x => (!m[x.key] || m[x.key] === d) && (x.h.weekday != null || (x.due >= d && (parse(x.due) - t) / 864e5 <= 10)));
   DATA.homework.filter(h => h.who === st.kid && h.plan && d < h.due).forEach(h => {
     for (let k = 0; k < h.plan.n; k++) { const pd = passDate(h, k), key = "s:" + h.id + ":" + k;
-      if (pd === d && (!m[key] || m[key] === d)) hw.push({ key, h, due: h.due, pass: k, pd, label: h.subject + ": " + (h.short ? h.short + ", pass " : "pluggpass ") + (k + 1) + " av " + h.plan.n }); }
+      if (pd === d && (!m[key] || m[key] === d)) { const mini = k === h.plan.n - 1 && testKind(h);
+        hw.push({ key, h, due: h.due, pass: k, pd, mini, label: h.subject + ": " + (mini ? "miniprov inför " + mini : (h.short ? h.short + ", pass " : "pluggpass ") + (k + 1) + " av " + h.plan.n) }); } }
   });
   let ch = [];
   {
@@ -1088,11 +1089,14 @@ function viewJag(){
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const PUSH_REL = { v: "2.15", d: "2026-12-07", items: [
+const PUSH_REL = { v: "2.16", d: "2026-12-07", items: [
     "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.15", d: "2026-12-07", items: [
+    "Miniprov: dagen före ett läxförhör eller prov blir sista pluggpasset ett miniprov. Inga ledtrådar, facit på slutet.",
+    "Efter miniprovet ser du hur det gick på varje del, vad som blev fel och vilka banor du ska öva på i kväll."] },
   { v: "2.14", d: "2026-12-07", items: [
     "Spelen har fått mer liv: repliker som en actionhjälte, flygande poäng, blixtar och en riktig final när du vinner eller förlorar.",
     "Efter varje spel kan du trycka Spela igen eller Revansch direkt, om du har mynt kvar."] },
@@ -1274,9 +1278,9 @@ function clockSvg(c){
 function studyPool(h){
   const out = [];
   (h.decks || []).forEach(id => { const d = DATA.decks.find(x => x.id === id); if (!d) return;
-    if (d.levels) d.levels.forEach((l, li) => { if (h.lv && !h.lv.includes(li)) return; l.quiz.forEach(q => out.push({ q: q.q, a: q.a, o: q.o, w: q.w, f: q.f, c: q.c, oc: q.oc })); });
-    else if (d.quiz) d.quiz.forEach(q => out.push({ q: q.q, a: q.a, o: q.o, w: q.w, f: q.f }));
-    else if (d.cards) { const all = [...new Set(d.cards.map(c => c[1]))]; d.cards.forEach(c => out.push({ q: c[0], a: c[1], w: c[2], h: c[3], p: c[4], o: shuffle(all.filter(a => a !== c[1])).slice(0, 3) })); } });
+    if (d.levels) d.levels.forEach((l, li) => { if (h.lv && !h.lv.includes(li)) return; l.quiz.forEach(q => out.push({ q: q.q, a: q.a, o: q.o, w: q.w, f: q.f, c: q.c, oc: q.oc, ln: l.name, dk: id, li })); });
+    else if (d.quiz) d.quiz.forEach(q => out.push({ q: q.q, a: q.a, o: q.o, w: q.w, f: q.f, ln: d.title }));
+    else if (d.cards) { const all = [...new Set(d.cards.map(c => c[1]))]; d.cards.forEach(c => out.push({ q: c[0], a: c[1], w: c[2], h: c[3], p: c[4], o: shuffle(all.filter(a => a !== c[1])).slice(0, 3), ln: d.title })); } });
   out.forEach((x, i) => { x.idx = i; });
   return out;
 }
@@ -1291,6 +1295,7 @@ function finishStudy(timeUp){
 }
 function startStudy(id, k){
   const h = DATA.homework.find(x => x.id === id); if (!h || !h.plan) return;
+  if (k === h.plan.n - 1 && testKind(h)) { startTest(h, k); return; }
   const pool = studyPool(h), n = h.plan.n, ok = studyState(id).ok, last = k === n - 1;
   const items = pool.filter(x => last || ((x.p != null ? x.p : Math.floor(x.idx * n / pool.length)) <= k && !ok[x.idx]));
   const g0 = DATA.decks.find(x => x.id === (h.decks || [])[0]) || {}, bare = last && h.plan.fade;
@@ -1306,12 +1311,61 @@ function startStudy(id, k){
     if (c) c.textContent = clockText(); if (b) b.style.width = clockPct() + "%";
   }, 1000);
 }
+/* ---------- Miniprov: sista passet före ett läxförhör eller prov. Som på riktigt: inga ledtrådar, facit på slutet. ---------- */
+function testKind(h){ if (h.test) return /^prov/.test(h.test) ? "provet" : "läxförhöret"; if (h.goal) return null;
+  const t = (h.short || "") + " " + h.title; return /läxförhör/i.test(t) ? "läxförhöret" : /prov/i.test(t) ? "provet" : null; }
+function startTest(h, k){
+  const kind = testKind(h), pool = studyPool(h), n = Math.min(pool.length, kind === "provet" ? 20 : 12), groups = {};
+  shuffle(pool).forEach(x => { (groups[x.ln] = groups[x.ln] || []).push(x); });
+  const gl = shuffle(Object.values(groups)), q = []; for (let i = 0; q.length < n; i++) { const g = gl[i % gl.length]; if (g.length) q.push(g.shift()); if (gl.every(x => !x.length)) break; }
+  stopTick();
+  S = { deck: { subject: h.subject, title: "miniprov inför " + kind, quiz: true }, nohint: true, bare: true, mode: "quiz", queue: shuffle(q), i: 0, right: 0, tries: 0, shown: false, fb: null, opts: null,
+        test: { id: h.id, k, kind, res: [], due: h.due } };
+  tab = "ova";
+}
+function testAnswer(given, ok){
+  const it = S.queue[S.i]; S.test.res.push({ it, ok, given }); S.tries++; if (ok) S.right++;
+  S.i++; S.opts = null; S.wrong = []; S.fb = null;
+  if (S.i >= S.queue.length) finishTest(); save();
+}
+function finishTest(){
+  const t = S.test, m = doneMap(), key = "s:" + t.id + ":" + t.k, ss = studyState(t.id), prev = ss.test || {};
+  pts(S.right); t.first = !m[key];
+  if (!m[key]) { m[key] = iso(today()); pts(5); coinAdd("s:" + key); }
+  ss.test = { at: iso(today()), right: S.right, n: S.queue.length, best: Math.max(prev.best || 0, S.right) };
+  syncDay();
+}
+function testSummary(){
+  const t = S.test, n = S.queue.length, r = S.right, pct = n ? r / n : 0, lv = {};
+  t.res.forEach(x => { const k = x.it.ln || "Övrigt"; (lv[k] = lv[k] || { r: 0, n: 0, dk: x.it.dk, li: x.it.li }); lv[k].n++; if (x.ok) lv[k].r++; });
+  const verdict = pct === 1 ? "Alla rätt! Du är redo för " + t.kind + "." : pct >= 0.8 ? "Du är redo. Titta på frågorna du missade så sitter allt."
+    : pct >= 0.6 ? "Nästan där. Repetera det som inte satt i kväll, några minuter räcker." : "Kör delarna nedan en gång till i kväll och gör sedan om miniprovet.";
+  let h = '<div class="done' + (pct >= 0.8 ? " win" : "") + '"><p class="bigstar">' + (pct === 1 ? "🏆" : pct >= 0.8 ? "⭐" : pct >= 0.6 ? "💪" : "📚") + "</p><h2>" + r + " av " + n + " rätt</h2>" +
+    '<div class="bar" style="margin:10px 0"><i style="width:' + Math.round(pct * 100) + '%"></i></div><p>' + verdict + "</p>" +
+    (t.first ? "<p>Miniprovet är avbockat i dagens lista. " + coinHtml("+1") + " mynt.</p>" : "") + "</div>";
+  h += '<div class="sec"><h3>Så gick det per del</h3><div class="list">' + Object.keys(lv).map(k => { const x = lv[k], good = x.r === x.n;
+    return '<div class="ev' + (good ? "" : " prov") + '"><span class="k">' + x.r + "/" + x.n + '</span><span class="grow">' + (good ? "✓ " : "") + esc(k) + "</span>" +
+      (!good && x.dk != null ? '<button class="btn ghost" data-act="level" data-id="' + esc(x.dk) + '" data-n="' + x.li + '">Öva</button>' : "") + "</div>"; }).join("") + "</div></div>";
+  const miss = t.res.filter(x => !x.ok);
+  if (miss.length) h += '<div class="sec"><h3>Det här blev fel</h3><div class="list">' + miss.map(x => '<div class="task" style="display:block"><b>' + esc(x.it.q) + '</b><br><span class="s">Du svarade: <s>' + esc(String(x.given).split("/")[0]) +
+    "</s> · Rätt: <b>" + esc(x.it.a.replace(/\//g, " eller ")) + "</b></span>" + (x.it.w ? '<p class="why" style="margin:6px 0 0">' + esc(x.it.w) + "</p>" : "") + "</div>").join("") + "</div></div>";
+  return h + '<div class="row"><button class="btn" data-act="test" data-id="' + esc(t.id) + '">Gör om miniprovet</button><button class="btn plain" data-act="quit">Tillbaka till I dag</button></div>';
+}
+function miniRow(x){
+  const on = !!doneMap()[x.key], late = x.pd < iso(today()), res = studyState(x.h.id).test;
+  return '<div class="task"><span class="box"' + (on ? ' style="background:var(--kid)"' : "") + ">" + (on ? "✓" : "") + '</span><span class="grow"><span class="t"' +
+    (on ? ' style="text-decoration:line-through;color:var(--muted)"' : "") + ">📝 " + esc(x.label) + '</span><br><span class="s">' +
+    (on && res ? "Klart: " + res.right + " av " + res.n + " rätt. Gör om det om du vill." : (x.mini === "provet" ? "20" : "12") + " frågor som på riktigt, utan ledtrådar. Facit på slutet.") + " " +
+    esc(x.mini === "provet" ? "Prov" : "Läxförhör") + " " + esc(nice(parse(x.due))) + "." + (late && !on ? " Flyttat från en tidigare dag." : "") + "</span></span>" +
+    '<button class="btn' + (on ? " ghost" : "") + '" data-act="' + (on ? "test" : "study") + '" data-id="' + esc(x.h.id) + '" data-k="' + x.pass + '">' + (on ? "Gör om" : "Starta") + "</button></div>";
+}
 function studySummary(){
   const t = S.study.done === "time";
   return '<div class="done"><h2>' + (t ? "Tiden är slut!" : "Passet är klart!") + "</h2><p>" + S.right + " rätt. " +
     (S.study.left ? S.study.left + " frågor flyttas till nästa pass." : "Alla frågor i passet sitter.") + ' Ta fem minuters paus nu.</p></div><button class="btn" data-act="quit">Tillbaka till I dag</button>';
 }
 function passRow(x){
+  if (x.mini) return miniRow(x);
   const on = !!doneMap()[x.key], late = x.pd < iso(today());
   return '<div class="task"><span class="box"' + (on ? ' style="background:var(--kid)"' : "") + ">" + (on ? "✓" : "") + '</span><span class="grow"><span class="t"' +
     (on ? ' style="text-decoration:line-through;color:var(--muted)"' : "") + ">" + esc(x.label) + '</span><br><span class="s">Högst ' + x.h.plan.min + " minuter. " + esc(x.h.goal || "Prov") + " " + esc(nice(parse(x.due))) + "." +
@@ -1596,6 +1650,7 @@ function viewSession(){
   if (S.rev && S.i >= S.queue.length) return h + revSummary();
   if (S.gotd && S.i >= S.queue.length) return h + gotdSummary();
   if (S.game && S.i >= S.queue.length) return h + gameSummary();
+  if (S.test && S.i >= S.queue.length) return h + testSummary();
   if (S.study && (S.study.done || S.i >= S.queue.length)) return h + studySummary();
   if (S.i >= S.queue.length) {
     return h + '<div class="done"><h2>Bra jobbat!</h2><p>' + S.right + " rätt på " + S.tries + ' försök. Du fick ★ ' + S.right + '.</p></div>' +
@@ -1604,11 +1659,12 @@ function viewSession(){
   }
   const it = S.queue[S.i];
   if (S.study) h += '<div class="timer"><b id="clock">' + clockText() + '</b><span>kvar av passet. Blir du klar innan är passet slut.</span><div class="bar"><i id="clockbar" style="width:' + clockPct() + '%"></i></div></div>';
-  h += '<div class="meta"><span>' + (S.i + 1) + " av " + S.queue.length + "</span><span>" + (S.game && S.game.combo >= 2 ? '<b class="combo">🔥 ' + S.game.combo + " i rad</b>" : S.right + " rätt") + "</span></div>" +
+  h += '<div class="meta"><span>' + (S.i + 1) + " av " + S.queue.length + "</span><span>" + (S.test ? "Facit på slutet" : S.game && S.game.combo >= 2 ? '<b class="combo">🔥 ' + S.game.combo + " i rad</b>" : S.right + " rätt") + "</span></div>" +
        '<div class="bar" style="margin:0"><i style="width:' + Math.round(S.i / S.queue.length * 100) + '%"></i></div>';
   if (!d.math && !d.quiz && !d.noflip) h += '<button class="btn plain" data-act="start" data-id="' + d.id + '" data-mode="' + S.mode + '"' + (S.flip ? "" : ' data-flip="1"') + '>Byt håll: ' +
     esc(S.flip ? d.from + " till " + d.to : d.to + " till " + d.from) + "</button>";
-  if (S.bare && S.i === 0 && !S.tries) h += '<p class="why">Sista passet är som på riktigt: ingen fusklapp och inga ledtrådar. Du klarar det!</p>';
+  if (S.test && S.i === 0) h += '<p class="why">Miniprov inför ' + esc(S.test.kind) + ": svara på alla frågor. Inga ledtrådar, facit kommer på slutet. Lycka till!</p>";
+  else if (S.bare && S.i === 0 && !S.tries) h += '<p class="why">Sista passet är som på riktigt: ingen fusklapp och inga ledtrådar. Du klarar det!</p>';
   if (d.guide) h += guideHtml(d.guide, S.i === 0 && !S.tries);
   if (S.mode === "kort") {
     h += '<button class="card" data-act="show"><span class="q' + (it.q.length > 28 ? " long" : "") + '">' + esc(it.q) + "</span>" + (S.shown ? '<span class="a">' + esc(it.a.replace(/\//g, " eller ")) + "</span>" : "<small>Tryck för att vända</small>") + "</button>";
@@ -2573,7 +2629,7 @@ document.addEventListener("click", e => {
   else if (act === "week") { const n = Number(b.dataset.n); weekOffset = n === 0 ? 0 : Math.max(0, weekOffset + n); }
   else if (act === "open") { tab = "ova"; S = null; }
   else if (act === "start") startSession(b.dataset.id, b.dataset.mode, b.dataset.flip === "1");
-  else if (act === "quit") { if (S && S.study) tab = "idag"; S = null; }
+  else if (act === "quit") { if (S && (S.study || S.test)) tab = "idag"; S = null; }
   else if (act === "level") { D = null; startLevel(b.dataset.id, b.dataset.n); }
   else if (act === "glesson") { G = { i: Number(b.dataset.n) }; S = null; M = null; D = null; tab = "ova"; }
   else if (act === "gquiz") startGotdQuiz();
@@ -2595,6 +2651,8 @@ document.addEventListener("click", e => {
     if (ok) { S.right++; pts(1); } else S.queue.push(S.queue[S.i]);
     S.i++; S.shown = false; save();
   }
+  else if (act === "pick" && S && S.test) { const n = Number(b.dataset.n); testAnswer(S.opts[n], S.opts[n] === S.queue[S.i].a); }
+  else if (act === "test") { const h = DATA.homework.find(x => x.id === b.dataset.id); if (h && h.plan) startTest(h, h.plan.n - 1); }
   else if (act === "pick") {
     const n = Number(b.dataset.n); S.wrong = S.wrong || [];
     if (S.opts[n] === S.queue[S.i].a) { if (!S.wrong.length) grade(true); else { S.fb = { ok: true, late: true }; save(); } }
@@ -2653,6 +2711,7 @@ document.addEventListener("submit", e => {
   if (id === "plock") { const d = unlock(LOCK.par, document.getElementById("pcode").value.trim()); if (d) { PARENT = d; lockErr = false; } else lockErr = true; render(); return; }
   if (!S || id !== "f") return;
   const v = document.getElementById("answer").value; if (!v.trim()) return;
+  if (S.test) { testAnswer(v.trim(), isRight(v, S.queue[S.i].a)); render(); return; }
   const it = S.queue[S.i], ok = isRight(v, it.a), again = !!S.again; S.again = false;
   grade(ok, again); if (!ok) { S.fb.given = v.trim(); S.fb.near = nearMsg(v, it.a); S.fb.again = again; } render();
 });
