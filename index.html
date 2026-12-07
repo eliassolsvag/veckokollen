@@ -269,6 +269,8 @@ nav button[aria-current="page"]{background:var(--kid-soft);box-shadow:inset 0 -4
   nav button{min-height:46px;font-size:15px}
   body:has(input:focus, textarea:focus) nav{display:none}
 }
+.pushl{margin:22px 0 0;padding:0 14px;color:var(--muted);font-size:14px}
+.lnk{background:none;border:0;padding:0;color:var(--kid,#D6337F);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 /* Versionsnummer och nyheter */
 .ver{margin:26px 0 8px;padding:12px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
 .ver summary{cursor:pointer;font-weight:600;list-style-position:inside}
@@ -403,7 +405,7 @@ function unlock(blob, code){
   } catch (e) { return null; }
 }
 
-const CLOUD = {"url":"https://uitbmrtqaethhissaycz.supabase.co","anon":"sb_publishable_PFTScjPXH3e2cqXR3bswuQ_bqgrmJ5d","domain":"veckokollen.invalid"};
+const CLOUD = {"url":"https://uitbmrtqaethhissaycz.supabase.co","anon":"sb_publishable_PFTScjPXH3e2cqXR3bswuQ_bqgrmJ5d","domain":"veckokollen.invalid","vapid":"BIlgpsrRxbOB_9Mk27jcE8tAcNwJtu_BDgwbPGKs7QEtwPDlQf-yA4brd1r5WFAnMzrdUY4_CfGLW-cK67tWz1Q"};
 
 /* ============================ Motor ============================ */
 const DAYS = ["Mån","Tis","Ons","Tors","Fre","Lör","Sön"];
@@ -449,6 +451,20 @@ const lunchTxt = l => l.join(". Vegetariskt: ");
 const home = d => weekNo(d) % 2 ? "mamma" : "pappa";
 const homeWeek = d => home(d) === "pappa" ? "Pappavecka" : "Mammavecka";
 const dayNo = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+/* Sopkärl: vilka kärl töms i morgon i det hem barnen är i i dag. */
+function binsTomorrow(t){
+  const tm = iso(addDays(t, 1)), list = ((DATA.bins || {})[home(t)]) || [];
+  return list.filter(b => b.dates ? b.dates.includes(tm) : (b.first && b.every && tm >= b.first && Math.round((parse(tm) - parse(b.first)) / 864e5) % b.every === 0));
+}
+function binChore(c, t){
+  if (c.id !== "sopor") return c;
+  const bs = binsTomorrow(t); if (!bs.length) return c;
+  const names = bs.map(b => b.name).join(" och "), small = names.toLowerCase();
+  return Object.assign({}, c, { title: c.title + " och dra ut " + small + " till vägen", steps: bs.map(b => b.name + " töms i morgon: " + b.what + ".").concat([
+    "Dra ut " + small + " till vägen vid brevlådan i kväll.",
+    "Ställ " + (bs.length > 1 ? "kärlen" : "kärlet") + " bredvid brevlådan, inte framför, så att postbilen kommer fram.",
+    "Stäng locket ordentligt."], c.steps || []) });
+}
 function todaysItems(){
   const t = today(), d = iso(t), w = wd(t), m = doneMap(), mine = x => x.who === st.kid || x.who === "alla";
   const hw = DATA.homework.filter(h => h.who === st.kid && !h.plan).map(h => {
@@ -462,7 +478,7 @@ function todaysItems(){
   let ch = [];
   {
     const turn = (dayNo(t) + (st.kid === "k2" ? 1 : 0)) % 2;
-    ch = DATA.rotation[turn].map(c => ({ key: "c:" + d + ":" + c.id, c }));
+    ch = DATA.rotation[turn].map(c => ({ key: "c:" + d + ":" + c.id, c: binChore(c, t) }));
   }
   const rut = when => DATA.routines.filter(r => mine(r) && r.when === when && (!r.days || r.days.includes(w)) && (!r.date || r.date === d) && (!r.school || lessons(st.kid, addDays(t, 1)).length)).map(r => ({ key: "r:" + d + ":" + r.id, r: r.alt && r.alt[d] && (!r.altWho || r.altWho === st.kid) ? Object.assign({}, r, { title: r.alt[d] }) : r }));
   const morgon = rut("morgon"), kvall = rut("kvall");
@@ -829,7 +845,7 @@ async function doLogin(){
   const u = (document.getElementById("lu") || {}).value || "", p = (document.getElementById("lp") || {}).value || ""; hxUser = u;
   if (!u.trim() || !p) { loginMsg = "Fyll i användarnamn och lösenord."; render(); return; }
   loginBusy = true; loginMsg = ""; render();
-  try { await cloudLogin(u, p); if (!cloudOpen()) { cloudLogout(true); throw Object.assign(new Error("keys"), { status: 500 }); } syncMeta = { h: {}, ts: {} }; await cloudSync(); }
+  try { await cloudLogin(u, p); if (!cloudOpen()) { cloudLogout(true); throw Object.assign(new Error("keys"), { status: 500 }); } syncMeta = { h: {}, ts: {} }; await cloudSync(); pushInit(); }
   catch (e) { loginMsg = e.status === 0 ? "Ingen uppkoppling. Försök igen när enheten är online." : e.status === 400 || e.status === 401 ? "Fel användarnamn eller lösenord." :
     e.status === 403 ? "Kontot finns men är inte kopplat till familjen. Säg till pappa eller mamma." : "Något gick fel. Försök igen om en stund."; DATA = null; }
   loginBusy = false; render();
@@ -841,10 +857,69 @@ const cloudInfo = () => {
     "<br>Synk: " + (syncInfo.err ? esc(syncInfo.err) : t ? "senast kl. " + t : "väntar");
 };
 
+/* ---------- Notiser (bara webbversionen, från hemskärmsikonen) ---------- */
+const PUSHNO = "veckokollen-notis-intenu";
+let pushState = "";
+const isApp = () => !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
+const pushOk = () => !!(CLOUD && CLOUD.push && CLOUD.vapid && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window);
+const u8 = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+async function pushInit(){
+  if (!pushOk()) { pushState = "stodsej"; return; }
+  try {
+    const reg = await navigator.serviceWorker.register("sw.js"), sub = await reg.pushManager.getSubscription();
+    pushState = Notification.permission === "denied" ? "nekad" : sub ? "pa" : "av";
+  } catch (e) { pushState = "stodsej"; }
+  if (DATA && !userBusy()) render();
+}
+/* Behörigheten måste begäras direkt i trycket, därför skickas den in som ett löfte. */
+async function pushOn(perm){
+  pushState = "jobbar"; render();
+  try {
+    const p = await perm;
+    if (p !== "granted") { pushState = p === "denied" ? "nekad" : "av"; render(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(CLOUD.vapid) });
+    const j = sub.toJSON(); await freshTok();
+    await api("/rest/v1/push_subs?on_conflict=endpoint", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal", body: [{ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }] });
+    pushState = "pa";
+  } catch (e) { pushState = "fel"; }
+  render();
+}
+async function pushOff(silent){
+  const tok = auth && auth.at;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
+    if (sub) { const ep = sub.endpoint; await sub.unsubscribe(); if (tok) await api("/rest/v1/push_subs?endpoint=eq." + encodeURIComponent(ep), { method: "DELETE", token: tok }).catch(() => {}); }
+  } catch (e) {}
+  if (!silent) { pushState = "av"; render(); }
+}
+const pushWhat = () => isKidUser() ? "dagens viktigaste varje morgon" : "en sammanfattning av barnens dag varje kväll kl. 19";
+function pushCard(){
+  if (!CLOUD || !auth || !isApp()) return "";
+  if (pushState === "av" && !lsGet(PUSHNO)) return '<div class="vnew"><h2>Vill du ha notiser?</h2><p>Då får du ' + pushWhat() + ".</p>" +
+    '<button class="btn" data-act="pushon">Slå på notiser</button> <button class="btn plain" data-act="pushno">Inte nu</button></div>';
+  if (pushState === "jobbar") return '<div class="vnew"><p>Slår på notiser …</p></div>';
+  if (pushState === "fel") return '<div class="vnew"><h2>Det gick inte att slå på notiser</h2><p>Kontrollera att du har nät och försök igen.</p><button class="btn" data-act="pushon">Försök igen</button></div>';
+  return "";
+}
+function pushLine(){
+  if (!CLOUD || !auth || !isApp() || !pushState || pushState === "stodsej") return "";
+  const t = pushState === "pa" ? 'Notiser är på: ' + pushWhat() + '. <button class="lnk" data-act="pushoff">Stäng av</button>' :
+    pushState === "nekad" ? "Notiser är avstängda för appen i enhetens inställningar (Inställningar → Notiser → Veckokollen)." :
+    pushState === "av" ? 'Notiser är av. <button class="lnk" data-act="pushon">Slå på</button>' : "";
+  return t ? '<p class="pushl">' + t + "</p>" : "";
+}
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const RELEASES = [
+const PUSH_REL = { v: "2.3", d: "2026-12-07", items: [
+    "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
+    "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
+    "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
+const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.2", d: "2026-12-07", items: [
+    "Sopkärlen: kvällen före tömning får den som har soporna veta vilket kärl som ska ut till vägen och var det ska stå."] },
   { v: "2.1", d: "2026-12-06", items: [
     "Nya läxor, prov och schemaändringar dyker upp av sig själva inom någon minut.",
     "Du ser bara ditt eget innehåll. Pappa och mamma ser allt.",
@@ -858,7 +933,7 @@ const RELEASES = [
     "Fungerar utan nät. Det du gör skickas när nätet är tillbaka.",
     "Egen ikon på hemskärmen."] },
   { v: "1.0", d: "2026-11", items: [
-    "Första versionen: läxor, sysslor, rutiner, kalender, övningsspel och Grej of the Day."] }];
+    "Första versionen: läxor, sysslor, rutiner, kalender, övningsspel och Grej of the Day."] }]);
 const VSEEN = "veckokollen-sett-version";
 const relDate = d => { const p = d.split("-").map(Number); return (p[2] ? p[2] + " " : "") + MON[p[1] - 1] + " " + p[0]; };
 const verSeen = () => { try { return localStorage.getItem(VSEEN) === RELEASES[0].v; } catch (e) { return true; } };
@@ -895,6 +970,7 @@ function viewIdag(){
   const d = iso(today()), ev = eventsOn(today()).filter(e => e.type !== "laxa" && !e.sum), ls = lessons(st.kid, today());
   let h = header();
   h += verNewHtml();
+  h += pushCard();
   h += readTimerHtml();
   h += julHtml(today());
   if (!canStore) h += '<div class="gate"><h2>Det här sparas inte</h2><p>Webbläsaren på den här enheten sparar inte det du bockar av. Visa pappa eller mamma.</p></div>';
@@ -1423,7 +1499,7 @@ function render(){
   nav.hidden = false;
   document.body.dataset.kid = st.kid;
   app.innerHTML = (tab === "idag" ? (X ? viewMove() : viewIdag()) : tab === "kalender" ? viewKalender() : tab === "foralder" ? viewForalder() : viewOva()) +
-    (S || G || M || D || X || (B && !B.over) ? "" : verHtml());
+    (S || G || M || D || X || (B && !B.over) ? "" : pushLine() + verHtml());
   tabsEl.innerHTML = [["idag","I dag"],["kalender","Kalender"],["ova","Öva"],["foralder","Förälder"]].filter(t => !(t[0] === "foralder" && isKidUser())).map(t =>
     '<button data-act="tab" data-id="' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + "</button>").join("");
   const a = document.getElementById("answer") || document.getElementById("next") || document.getElementById("pcode"); if (a) a.focus();
@@ -1491,8 +1567,11 @@ document.addEventListener("click", e => {
   else if (act === "xread") { const el = document.getElementById("imp"), o = importCode(el ? el.value : ""); if (o) X = { mode: "import", pending: o }; else X = { mode: "import", msg: "Koden gick inte att läsa. Kontrollera att hela koden kom med." }; }
   else if (act === "xconfirm") { applyImport(X.pending); X = { done: true }; }
   else if (act === "ptoggle") { const k = b.dataset.key; if (st.par[k]) delete st.par[k]; else st.par[k] = true; save(); }
-  else if (act === "lock") { if (CLOUD) cloudLogout(true); else { try { localStorage.removeItem(CODEKEY); } catch (x) {} DATA = null; PARENT = null; tab = "idag"; } }
+  else if (act === "lock") { if (CLOUD) { pushOff(true); cloudLogout(true); } else { try { localStorage.removeItem(CODEKEY); } catch (x) {} DATA = null; PARENT = null; tab = "idag"; } }
   else if (act === "facit") S.fb.shown = true;
+  else if (act === "pushon") { if (pushOk()) { pushOn(Notification.requestPermission()); return; } }
+  else if (act === "pushoff") { pushOff(false); return; }
+  else if (act === "pushno") { try { localStorage.setItem(PUSHNO, "1"); } catch (x) {} }
   else if (act === "vseen") { try { localStorage.setItem(VSEEN, RELEASES[0].v); } catch (x) {} }
   else if (act === "kudos") { st.kudos = st.kudos || {}; st.kudos[b.dataset.id] = 1; save(); }
   else if (act === "again") { S.fb = null; S.again = true; }
@@ -1525,7 +1604,7 @@ if (DATA && !DATA.kids[st.kid]) st.kid = Object.keys(DATA.kids)[0];
 if (hadSaved) { st.opens = (st.opens || 0) + 1; save(); }
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 const resync = () => { if (reloadState()) render(); cloudSoon(200); };
-if (CLOUD) { setInterval(() => { if (!document.hidden) cloudSoon(0); }, 60000); if (DATA) cloudSoon(0); }
+if (CLOUD) { setInterval(() => { if (!document.hidden) cloudSoon(0); }, 60000); if (DATA) cloudSoon(0); pushInit(); }
 window.addEventListener("storage", e => { if (e.key === KEY) resync(); });
 window.addEventListener("pageshow", resync);
 window.addEventListener("focus", resync);
