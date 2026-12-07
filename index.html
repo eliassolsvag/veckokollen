@@ -448,8 +448,14 @@ const lessons = (kid, date) => { if (isOff(date, kid)) return []; const dl = (((
   return ex.length ? ex.concat(base).sort((a, b) => parseFloat(a[0]) - parseFloat(b[0])) : base; };
 const lunch = (kid, date) => ((DATA.lunch || {})[kid] || {})[iso(date)];
 const lunchTxt = l => l.join(". Vegetariskt: ");
-const home = d => weekNo(d) % 2 ? "mamma" : "pappa";
-const homeWeek = d => home(d) === "pappa" ? "Pappavecka" : "Mammavecka";
+/* Var barnen är: jämna veckor hos pappa, udda hos mamma. DATA.homeOverride gäller före regeln (t.ex. jul och nyår). */
+const home = d => { const x = iso(d), o = ((DATA && DATA.homeOverride) || []).find(o => x >= o.from && x <= o.to); return o ? o.home : (weekNo(d) % 2 ? "mamma" : "pappa"); };
+const homeWeek = d => {
+  const mon = addDays(d, -wd(d)), hs = [0, 1, 2, 3, 4, 5, 6].map(i => home(addDays(mon, i)));
+  if (hs.every(h => h === hs[0])) return hs[0] === "pappa" ? "Pappavecka" : "Mammavecka";
+  const i = hs.findIndex((h, j) => j && h !== hs[j - 1]);
+  return "Delad vecka: " + (hs[0] === "pappa" ? "pappa" : "mamma") + ", sedan " + (hs[i] === "pappa" ? "pappa" : "mamma") + " från " + nice(addDays(mon, i)).split(" ")[0];
+};
 const dayNo = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 /* Sopkärl: vilka kärl töms i morgon i det hem barnen är i i dag. */
 function binsTomorrow(t){
@@ -920,11 +926,14 @@ function pushLine(){
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const PUSH_REL = { v: "2.3", d: "2026-12-07", items: [
+const PUSH_REL = { v: "2.4", d: "2026-12-07", items: [
     "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.3", d: "2026-12-07", items: [
+    "Ändrade veckor, som över jul och nyår, syns i appen. Uppgifter och sopkärl följer var ni är.",
+    "Delade veckor visas tydligt, med vilken dag ni byter."] },
   { v: "2.2", d: "2026-12-07", items: [
     "Sopkärlen: kvällen före tömning får ett av barnen veta vilket kärl som ska ut till vägen och var det ska stå. Barnen turas om varannan gång."] },
   { v: "2.1", d: "2026-12-06", items: [
