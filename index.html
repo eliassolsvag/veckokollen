@@ -639,7 +639,7 @@ function eventsOn(date){
   if (ls.length) out.push({ sum: true, type: "skola", title: "Skola " + ls[0][0] + " till " + ls[ls.length - 1][1] + (ls.some(l => l[2] === "Idrott") ? ". Idrott, ta med idrottskläder." : "") });
   DATA.events.forEach(e => {
     if (e.who !== "alla" && e.who !== st.kid) return;
-    if (e.date === d || (e.from && d >= e.from && d <= e.to) || (e.yearly && e.yearly === d.slice(5)) || (e.weekdays && e.weekdays.includes(w))) out.push(e);
+    if (e.date === d || (e.from && d >= e.from && d <= e.to) || (e.yearly && e.yearly === d.slice(5)) || (e.weekdays && e.weekdays.includes(w) && (!e.until || d <= e.until))) out.push(e);
   });
   const lu = lunch(st.kid, date); if (lu) out.push({ sum: true, type: "lunch", title: lunchTxt(lu) });
   DATA.homework.forEach(h => { if (h.who === st.kid && h.plan) { for (let k = 0; k < h.plan.n; k++) if (passDate(h, k) === d) out.push({ title: h.subject + ": " + (h.short ? h.short + ", pass " : "pluggpass ") + (k + 1) + " av " + h.plan.n, type: "laxa" }); return; } if (h.who === st.kid && (h.weekday != null ? (h.weekday === w && !isOff(d)) : h.due === d)) out.push({ title: h.subject + ": " + h.title, type: "laxa", ex: h.ex }); });
@@ -958,7 +958,7 @@ function meItems(t){
   const me = meData(); if (!me) return [];
   const d = iso(t), w = wd(t), S = meState(), out = [];
   (me.tasks || []).forEach(x => {
-    if (x.days) { if (x.days.includes(w) && (!x.home || x.home === home(t))) out.push({ key: "j:" + d + ":" + x.id, x }); return; }
+    if (x.days) { if (x.days.includes(w) && (!x.home || x.home === home(t)) && (!x.until || d <= x.until) && (!x.from || d >= x.from)) out.push({ key: "j:" + d + ":" + x.id, x }); return; }
     const start = x.date || x.due || d, v = S.done["j:" + x.id];
     if (start <= d && (!v || v === d)) out.push({ key: "j:" + x.id, x, late: !!(x.due && x.due < d) });
   });
@@ -993,11 +993,14 @@ function viewJag(){
     const x = addDays(t, i), xd = iso(x), lines = [];
     if (home(x) !== home(addDays(x, -1))) lines.push("Byte: barnen till " + homeName(home(x)));
     (me.tasks || []).filter(k => !k.days && (k.date || k.due) === xd && !S.done["j:" + k.id]).forEach(k => lines.push("Att göra: " + k.title));
-    (me.events || []).filter(e => e.date === xd || (e.from && e.from === xd)).forEach(e => lines.push((e.time ? e.time + " " : "") + e.title));
+    (me.events || []).filter(e => e.date === xd || (e.from && e.from === xd) || (e.days && e.days.includes(wd(x)) && (!e.weeks || (e.weeks === "odd") === (weekNo(x) % 2 === 1))))
+      .forEach(e => lines.push((e.time ? e.time + " " : "") + e.title + (e.to && e.from === xd ? " (till " + nice(parse(e.to)) + ")" : "") + (e.note ? ". " + e.note : "")));
     DATA.events.filter(e => e.who === "alla" && !e.weekdays && (e.date === xd || e.from === xd || (e.yearly && e.yearly === xd.slice(5)))).forEach(e => lines.push((e.time ? e.time + " " : "") + e.title.replace(/\.$/, "")));
     if (binsAt(x, "pappa").length && home(x) !== "pappa") lines.push("Dra ut " + binsAt(x, "pappa").map(b => b.name.toLowerCase()).join(" och ") + " i kväll");
     if (lines.length) up.push("<li><b>" + esc(nice(x)) + "</b><br>" + lines.map(esc).join("<br>") + "</li>");
   }
+  const pag = (me.events || []).filter(e => e.from && e.from <= d && e.to >= d);
+  if (pag.length) h += '<section class="sec"><h2>Pågår</h2><ul class="jlist">' + pag.map(e => "<li><b>" + esc(e.title) + "</b> till " + esc(nice(parse(e.to))) + (e.note ? "<br>" + esc(e.note) : "") + "</li>").join("") + "</ul></section>";
   h += '<section class="sec"><h2>Kommande två veckor</h2>' + (up.length ? '<ul class="jlist">' + up.join("") + "</ul>" : '<p class="date">Inget inlagt.</p>') + "</section>";
   /* Barnen: var de är och det viktiga deras närmaste vecka */
   const keep = st.kid, kids = Object.keys(DATA.kids), wk = [];
