@@ -271,6 +271,13 @@ nav button[aria-current="page"]{background:var(--kid-soft);box-shadow:inset 0 -4
 }
 .pushl{margin:22px 0 0;padding:0 14px;color:var(--muted);font-size:14px}
 .lnk{background:none;border:0;padding:0;color:var(--kid,#D6337F);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.jscore{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 16px}
+.jscore div{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
+.jscore b{display:block;font-size:22px;color:var(--kid,#E8590C)}
+.jscore span{font-size:12px;color:var(--muted)}
+.jlist{list-style:none;margin:0;padding:0}
+.jlist li{padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+.jlist li:first-child{border-top:0}
 /* Versionsnummer och nyheter */
 .ver{margin:26px 0 8px;padding:12px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
 .ver summary{cursor:pointer;font-weight:600;list-style-position:inside}
@@ -685,13 +692,24 @@ async function fetchContent(force){
   rows.forEach(r => { if (r.id === "par") c.par = r.data; else c.kid = r.data; c.ts[r.id] = +r.ts; });
   vkC = c; putLS(CKEY, c); return true;
 }
+/* Personlig flik: bara den inloggade förälderns egen rad (databasen lämnar inte ut andras). */
+async function fetchPersonal(force){
+  if (!isParUser()) return false;
+  let rows;
+  try { rows = (await api("/rest/v1/personal?select=id,data,ts")) || []; } catch (e) { if (e.status === 0) throw e; return false; }
+  const r = rows.find(x => x.id === auth.user), c = vkC && vkC.user === auth.email ? vkC : null;
+  if (!c) return false;
+  if (!r) { if (c.me) { delete c.me; delete c.ts.me; putLS(CKEY, c); return true; } return false; }
+  if (!force && +r.ts === c.ts.me) return false;
+  c.me = r.data; c.ts.me = +r.ts; putLS(CKEY, c); return true;
+}
 async function cloudLogin(user, pw){
   const u = user.trim().toLowerCase(), email = u.includes("@") ? u : u + "@" + CLOUD.domain;
   const j = await api("/auth/v1/token?grant_type=password", { method: "POST", auth: false, body: { email, password: pw } });
   auth = { user: u.split("@")[0], email }; takeTok(j);
   const m = await api("/rest/v1/members?select=role,kid&email=eq." + encodeURIComponent(email));
   if (!m || !m[0]) { cloudLogout(false); const x = new Error("member"); x.status = 403; throw x; }
-  auth.role = m[0].role; auth.kid = m[0].kid; putLS(AUTHKEY, auth); await fetchContent(true);
+  auth.role = m[0].role; auth.kid = m[0].kid; putLS(AUTHKEY, auth); await fetchContent(true); await fetchPersonal(true).catch(() => {});
 }
 /* Öppna innehållet med nyckeln från inloggningen. Barnkonton låses till sin egen profil. */
 function cloudOpen(){
@@ -709,9 +727,12 @@ function cloudLogout(server){
 }
 /* Framsteg delas upp i en rad per barn och en rad för föräldrafliken. */
 const SL = ["done", "days", "read", "study", "game", "gotd", "rt"];
-const myRows = () => isParUser() ? Object.keys(DATA.kids).concat("par") : (auth && auth.kid ? [auth.kid] : []);
+const meOn = () => !!(isParUser() && vkC && vkC.me && vkC.user === auth.email);
+const myRows = () => isParUser() ? Object.keys(DATA.kids).concat("par", meOn() ? [auth.user] : []) : (auth && auth.kid ? [auth.kid] : []);
+const tblOf = id => meOn() && id === auth.user ? "personal_progress" : "progress";
 function sliceOf(id){
   if (id === "par") return { par: st.par || {} };
+  if (meOn() && id === auth.user) return { me: st.me || {} };
   const o = { points: st.points[id] || 0, kudos: st.kudos || {} };
   SL.forEach(k => { const v = (st[k] || {})[id]; if (v != null) o[k] = v; });
   return o;
@@ -719,6 +740,7 @@ function sliceOf(id){
 function putSlice(id, o){
   o = o || {};
   if (id === "par") { st.par = o.par || {}; return; }
+  if (meOn() && id === auth.user) { st.me = o.me || {}; return; }
   st.points[id] = o.points || 0; if (o.kudos) st.kudos = Object.assign({}, st.kudos || {}, o.kudos);
   SL.forEach(k => { st[k] = st[k] || {}; if (o[k] != null) st[k][id] = o[k]; else delete st[k][id]; });
 }
@@ -733,7 +755,8 @@ async function cloudSync(){
   try {
     await freshTok(); if (!auth) return;
     await fetchContent(false); if (vkC && vkC.kid && DATA !== vkC.kid && !userBusy()) { cloudOpen(); changed = true; }
-    const rows = (await api("/rest/v1/progress?select=id,state,ts")) || [];
+    if (await fetchPersonal(false)) changed = true;
+    const rows = ((await api("/rest/v1/progress?select=id,state,ts")) || []).concat(meOn() ? ((await api("/rest/v1/personal_progress?select=id,state,ts").catch(() => [])) || []) : []);
     for (const id of myRows()) {
       const r = rows.find(x => x.id === id), loc = sliceOf(id), dirty = strHash(JSON.stringify(loc)) !== syncMeta.h[id];
       const remNew = !!r && +r.ts > (syncMeta.ts[id] || 0);
@@ -742,8 +765,9 @@ async function cloudSync(){
       else if (!dirty) continue;
       const state = sliceOf(id);
       /* Skriv bara om raden inte ändrats sedan vi läste den. Annars läser vi om och slår ihop. */
-      const res = r ? await api("/rest/v1/progress?id=eq." + id + "&ts=eq." + r.ts, { method: "PATCH", prefer: "return=representation", body: { state } })
-                    : await api("/rest/v1/progress", { method: "POST", prefer: "return=representation", body: [{ id, state }] }).catch(e => { if (e.status === 409) return []; throw e; });
+      const tb = tblOf(id);
+      const res = r ? await api("/rest/v1/" + tb + "?id=eq." + id + "&ts=eq." + r.ts, { method: "PATCH", prefer: "return=representation", body: { state } })
+                    : await api("/rest/v1/" + tb, { method: "POST", prefer: "return=representation", body: [{ id, state }] }).catch(e => { if (e.status === 409) return []; throw e; });
       if (res && res[0]) { syncMeta.h[id] = strHash(JSON.stringify(state)); syncMeta.ts[id] = +res[0].ts; } else syncAgain = true;
     }
     putLS(SYNCKEY, syncMeta); syncInfo = { at: Date.now(), err: "" };
@@ -923,14 +947,84 @@ function pushLine(){
     pushState === "av" ? 'Notiser är av. <button class="lnk" data-act="pushon">Slå på</button>' : "";
   return t ? '<p class="pushl">' + t + "</p>" : "";
 }
+/* ---------- Personlig flik (bara den inloggade föräldern) ---------- */
+const meData = () => (meOn() && vkC.me) || null;
+const meState = () => st.me || (st.me = { done: {}, points: 0, days: {} });
+const binsAt = (t, place) => { const tm = iso(addDays(t, 1)), list = ((DATA.bins || {})[place]) || [];
+  return list.filter(b => b.dates ? b.dates.includes(tm) : (b.first && b.every && tm >= b.first && Math.round((parse(tm) - parse(b.first)) / 864e5) % b.every === 0)); };
+const homeName = h => h === "pappa" ? "pappa" : "mamma";
+/* Dagens personliga uppgifter: återkommande, engångs (tills de är klara) och sopkärl när barnen inte är hemma. */
+function meItems(t){
+  const me = meData(); if (!me) return [];
+  const d = iso(t), w = wd(t), S = meState(), out = [];
+  (me.tasks || []).forEach(x => {
+    if (x.days) { if (x.days.includes(w) && (!x.home || x.home === home(t))) out.push({ key: "j:" + d + ":" + x.id, x }); return; }
+    const start = x.date || x.due || d, v = S.done["j:" + x.id];
+    if (start <= d && (!v || v === d)) out.push({ key: "j:" + x.id, x, late: !!(x.due && x.due < d) });
+  });
+  const pb = binsAt(t, "pappa");
+  if (pb.length && home(t) !== "pappa") out.push({ key: "j:" + d + ":karl", x: Object.assign(binItem(pb), { id: "karl", pts: 10 }) });
+  return out;
+}
+function meDayStat(t){ const it = meItems(t), S = meState(); return { n: it.filter(x => S.done[x.key]).length, total: it.length }; }
+function meStreak(){
+  const S = meState(), t = today(); let n = 0;
+  const ok = d => { const v = S.days[d]; return v && v[1] && v[0] / v[1] >= 0.8; };
+  let x = ok(iso(t)) ? t : addDays(t, -1);
+  while (ok(iso(x))) { n++; x = addDays(x, -1); }
+  return n;
+}
+function viewJag(){
+  const me = meData(); if (!me) return '<div class="sec"><p class="date">Fliken är inte tillgänglig.</p></div>';
+  const t = today(), d = iso(t), S = meState(), it = meItems(t), st0 = meDayStat(t);
+  S.days[d] = [st0.n, st0.total];
+  const pts = S.points || 0, lvl = Math.floor(pts / 200) + 1, next = 200 - (pts % 200), streak = meStreak();
+  let h = '<div class="top hdr"><div><h1>Hej ' + esc(me.name) + '!</h1><p class="date">' + esc(nice(t)[0].toUpperCase() + nice(t).slice(1)) + " · v. " + weekNo(t) + " · " + homeWeek(t) + "</p></div></div>";
+  h += '<div class="jscore"><div><b>' + pts + '</b><span>poäng</span></div><div><b>' + lvl + '</b><span>nivå (' + next + ' kvar)</span></div><div><b>' + streak + '</b><span>dagar i rad</span></div><div><b>' + st0.n + "/" + st0.total + "</b><span>i dag</span></div></div>";
+  if (st0.total && st0.n === st0.total) h += '<div class="vnew"><h2>Allt klart i dag!</h2><p>Bra jobbat. Svit räknas när minst 80 procent är gjort.</p></div>';
+  const row = x => '<button class="task" data-act="jtoggle" data-key="' + esc(x.key) + '" aria-pressed="' + !!S.done[x.key] + '"><span class="box">' + (S.done[x.key] ? "✓" : "") +
+    '</span><span class="grow"><span class="t">' + esc(x.x.title) + "</span>" + (x.late ? ' <span class="chip">Försenad</span>' : "") + (x.x.due && !x.late ? ' <span class="chip">senast ' + esc(nice(parse(x.x.due))) + "</span>" : "") +
+    (x.x.note ? '<br><span class="s">' + esc(x.x.note) + "</span>" : "") + (x.x.steps ? '<br><span class="s">' + x.x.steps.map(esc).join(" · ") + "</span>" : "") +
+    '</span><span class="chip">+' + (x.x.pts || 10) + "</span></button>";
+  h += '<section class="sec"><h2>I dag</h2>' + (it.length ? it.map(row).join("") : '<p class="date">Inget att bocka av i dag.</p>') + "</section>";
+  /* Kommande: egna engångsuppgifter, egna händelser, familjehändelser och byten */
+  const up = [];
+  for (let i = 1; i <= 14; i++) {
+    const x = addDays(t, i), xd = iso(x), lines = [];
+    if (home(x) !== home(addDays(x, -1))) lines.push("Byte: barnen till " + homeName(home(x)));
+    (me.tasks || []).filter(k => !k.days && (k.date || k.due) === xd && !S.done["j:" + k.id]).forEach(k => lines.push("Att göra: " + k.title));
+    (me.events || []).filter(e => e.date === xd || (e.from && e.from === xd)).forEach(e => lines.push((e.time ? e.time + " " : "") + e.title));
+    DATA.events.filter(e => e.who === "alla" && !e.weekdays && (e.date === xd || e.from === xd || (e.yearly && e.yearly === xd.slice(5)))).forEach(e => lines.push((e.time ? e.time + " " : "") + e.title.replace(/\.$/, "")));
+    if (binsAt(x, "pappa").length && home(x) !== "pappa") lines.push("Dra ut " + binsAt(x, "pappa").map(b => b.name.toLowerCase()).join(" och ") + " i kväll");
+    if (lines.length) up.push("<li><b>" + esc(nice(x)) + "</b><br>" + lines.map(esc).join("<br>") + "</li>");
+  }
+  h += '<section class="sec"><h2>Kommande två veckor</h2>' + (up.length ? '<ul class="jlist">' + up.join("") + "</ul>" : '<p class="date">Inget inlagt.</p>') + "</section>";
+  /* Barnen: var de är och det viktiga deras närmaste vecka */
+  const keep = st.kid, kids = Object.keys(DATA.kids), wk = [];
+  for (let i = 0; i < 7; i++) {
+    const x = addDays(t, i), lines = [];
+    kids.forEach(k => { st.kid = k; const nm = DATA.kids[k].name;
+      eventsOn(x).filter(e => !e.sum && e.type !== "lunch" && !e.weekdays && !/pass \d+ av|pluggpass/.test(e.title) && (!e.from || e.from === iso(x)) && e.who !== "alla")
+        .forEach(e => lines.push(nm + ": " + (e.type === "prov" ? "Prov: " : e.type === "laxa" ? "Läxa: " : "") + e.title.split(/(?<=[a-zåäö0-9])\. /)[0].replace(/\.$/, "")));
+      const bd = binDuty(x); if (bd && bd.kid === k) lines.push(nm + ": drar ut " + bd.bins.map(b => b.name.toLowerCase()).join(" och "));
+    });
+    st.kid = keep;
+    wk.push("<li><b>" + esc(nice(x)) + "</b> · hos " + homeName(home(x)) + (lines.length ? "<br>" + lines.map(esc).join("<br>") : "") + "</li>");
+  }
+  h += '<section class="sec"><h2>Barnen kommande vecka</h2><ul class="jlist">' + wk.join("") + "</ul></section>";
+  h += '<p class="pushl">Nya uppgifter och händelser: skriv till Claude i chatten, till exempel "' + esc(me.name) + ': ring försäkringsbolaget senast fredag". Bara du ser den här fliken.</p>';
+  return h;
+}
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const PUSH_REL = { v: "2.4", d: "2026-12-07", items: [
+const PUSH_REL = { v: "2.5", d: "2026-12-07", items: [
     "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.4", d: "2026-12-07", items: [
+    "Föräldrar kan få en egen flik med egna uppgifter, poäng, svit och kalender, avstämd mot barnens vecka. Bara du ser din flik."] },
   { v: "2.3", d: "2026-12-07", items: [
     "Ändrade veckor, som över jul och nyår, syns i appen. Uppgifter och sopkärl följer var ni är.",
     "Delade veckor visas tydligt, med vilken dag ni byter."] },
@@ -1514,9 +1608,10 @@ function render(){
   if (isKidUser() && tab === "foralder") tab = "idag";
   nav.hidden = false;
   document.body.dataset.kid = st.kid;
-  app.innerHTML = (tab === "idag" ? (X ? viewMove() : viewIdag()) : tab === "kalender" ? viewKalender() : tab === "foralder" ? viewForalder() : viewOva()) +
+  if (tab === "jag" && !meData()) tab = "idag";
+  app.innerHTML = (tab === "idag" ? (X ? viewMove() : viewIdag()) : tab === "kalender" ? viewKalender() : tab === "foralder" ? viewForalder() : tab === "jag" ? viewJag() : viewOva()) +
     (S || G || M || D || X || (B && !B.over) ? "" : pushLine() + verHtml());
-  tabsEl.innerHTML = [["idag","I dag"],["kalender","Kalender"],["ova","Öva"],["foralder","Förälder"]].filter(t => !(t[0] === "foralder" && isKidUser())).map(t =>
+  tabsEl.innerHTML = [["idag","I dag"],["kalender","Kalender"],["ova","Öva"],["foralder","Förälder"]].concat(meData() ? [["jag", meData().name]] : []).filter(t => !(t[0] === "foralder" && isKidUser())).map(t =>
     '<button data-act="tab" data-id="' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : "") + ">" + t[1] + "</button>").join("");
   const a = document.getElementById("answer") || document.getElementById("next") || document.getElementById("pcode"); if (a) a.focus();
   if (B && !B.over) runBonus();
@@ -1588,6 +1683,11 @@ document.addEventListener("click", e => {
   else if (act === "pushon") { if (pushOk()) { pushOn(Notification.requestPermission()); return; } }
   else if (act === "pushoff") { pushOff(false); return; }
   else if (act === "pushno") { try { localStorage.setItem(PUSHNO, "1"); } catch (x) {} }
+  else if (act === "jtoggle") {
+    const S = meState(), k = b.dataset.key, it = meItems(today()).find(x => x.key === k), p = (it && it.x.pts) || 10;
+    if (S.done[k]) { delete S.done[k]; S.points = Math.max(0, (S.points || 0) - p); } else { S.done[k] = iso(today()); S.points = (S.points || 0) + p; }
+    const ds = meDayStat(today()); S.days[iso(today())] = [ds.n, ds.total]; save();
+  }
   else if (act === "vseen") { try { localStorage.setItem(VSEEN, RELEASES[0].v); } catch (x) {} }
   else if (act === "kudos") { st.kudos = st.kudos || {}; st.kudos[b.dataset.id] = 1; save(); }
   else if (act === "again") { S.fb = null; S.again = true; }
@@ -1613,7 +1713,7 @@ document.addEventListener("submit", e => {
 });
 
 if (CLOUD) { if (auth && auth.rt && !cloudOpen()) { cloudWait = true;
-    (async () => { try { await freshTok(); if (auth) { await fetchContent(true); if (!cloudOpen()) cloudLogout(false); } } catch (e) { if (auth && e.status !== 0) cloudLogout(false); else if (auth) loginMsg = "Ingen uppkoppling. Försök igen när enheten är online."; }
+    (async () => { try { await freshTok(); if (auth) { await fetchContent(true); await fetchPersonal(true).catch(() => {}); if (!cloudOpen()) cloudLogout(false); } } catch (e) { if (auth && e.status !== 0) cloudLogout(false); else if (auth) loginMsg = "Ingen uppkoppling. Försök igen när enheten är online."; }
       cloudWait = false; if (DATA) cloudSoon(0); render(); })(); } }
 else { try { const c = localStorage.getItem(CODEKEY); if (c) DATA = unlock(LOCK.kid, c); } catch (e) {} }
 if (DATA && !DATA.kids[st.kid]) st.kid = Object.keys(DATA.kids)[0];
