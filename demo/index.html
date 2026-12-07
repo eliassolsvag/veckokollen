@@ -1094,6 +1094,8 @@ const PUSH_REL = { v: "2.16", d: "2026-12-07", items: [
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.18", d: "2026-12-07", items: [
+    "Nytt spel: Truppen. Truppen skjuter uppåt längs vägen. Välj port med fler soldater eller tunna med bättre vapen, och besegra bossen på slutet."] },
   { v: "2.17", d: "2026-12-07", items: [
     "Kanonborgen har ny grafik med mjuk solnedgång, moln och stenmurar.",
     "Vinden syns tydligare: en stor pil visar riktning och styrka, och flaggor, moln och vindstreck blåser åt samma håll."] },
@@ -1779,9 +1781,10 @@ const SPG = {
   castle:{ name: "Kanonborgen", icon: "🏰", desc: "Lobba kanonkulor över berget och träffa krutlagret i den andra borgen.", duo: true },
   tanks: { name: "Tanks", icon: "💥", desc: "Två stridsvagnar och skott som studsar mot väggarna. Först till 5.", duo: true },
   brick: { name: "Tegel", icon: "🧱", desc: "Studsa bollen och krossa så många tegel du hinner på tre minuter." },
+  squad: { name: "Truppen", icon: "🪖", desc: "Truppen skjuter uppåt längs vägen. Välj rätt: port med fler soldater eller tunna med bättre vapen?" },
   hang:  { name: "Hänga gubbe", icon: "🔤", desc: "Stava glosorna rätt. Du får ordet på svenska eller en beskrivning." }
 };
-const SPL = ["race", "castle", "tanks", "battle", "brick", "snake", "pong", "hang"];
+const SPL = ["squad", "race", "castle", "tanks", "battle", "brick", "snake", "pong", "hang"];
 const monOf = d => iso(addDays(d, -wd(d)));
 /* Barnen ser bara sitt eget innehåll, men topplistan behöver båda namnen. */
 const spKids = () => (DATA.players && DATA.players.length ? DATA.players.map(x => x.id) : Object.keys(DATA.kids));
@@ -1852,7 +1855,7 @@ function boardStats(){
   return { kids, rows, cur, stars, last };
 }
 const spSec = s => (Math.round(s * 10) / 10).toFixed(1).replace(".", ",") + " s";
-function spFmt(id, v){ return id === "race" ? spSec(v / 1000) : id === "snake" ? v + " äpplen" : id === "hang" ? v + " ord" : id === "brick" ? v + " tegel" : id === "castle" ? v + " skott" : "vann med " + v; }
+function spFmt(id, v){ return id === "race" ? spSec(v / 1000) : id === "snake" ? v + " äpplen" : id === "hang" ? v + " ord" : id === "brick" ? v + " tegel" : id === "squad" ? v + " fiender" : id === "castle" ? v + " skott" : "vann med " + v; }
 function viewSpel(){
   let h = header();
   const real = spReal(), L = spLeft(), a = spOf(), b = boardStats();
@@ -1964,7 +1967,7 @@ function spOverlay(A, g, X, dt){
   const s = A.say; if (s) { s.t += dt; const life = s.big ? 2.2 : 1.5; if (s.t > life) A.say = null; else { const px = (s.big ? 54 : s.txt.length > 20 ? 26 : 34) * spBack(s.t * 4.5);
       g.save(); g.globalAlpha = Math.min(1, (life - s.t) * 3); g.translate(X.W / 2, (X.sayY || X.H * 0.36) + Math.sin(s.t * 9) * 3); g.rotate(-0.05 + Math.sin(s.t * 7) * 0.015); if (px > 2) spText(g, s.txt, 0, 0, px, s.col, X.W - 60); g.restore(); } }
 }
-function spMood(A, r){ const t = r.title || ""; return A.done === "quit" ? "ok" : /Datorn vann|Ej i mål/.test(t) ? "lose" : /Du vann|Seger|sprängd|I mål|vann!/.test(t) ? "win" : r.pts >= 6 ? "win" : r.pts <= 2 ? "lose" : "ok"; }
+function spMood(A, r){ const t = r.title || ""; return A.done === "quit" ? "ok" : /Datorn vann|Ej i mål|föll/.test(t) ? "lose" : /Du vann|Seger|sprängd|I mål|vann!/.test(t) ? "win" : r.pts >= 6 ? "win" : r.pts <= 2 ? "lose" : "ok"; }
 function spLoop(ts){
   if (!A) return;
   const X = SPX[A.id], dt = A.last ? Math.min(0.05, (ts - A.last) / 1000) : 0; A.last = ts;
@@ -2632,6 +2635,87 @@ function demoBar(){
     [["k1", DATA.kids.k1.name], ["k2", DATA.kids.k2.name], ["par", "Förälder"]].map(r => '<button data-act="demorole" data-id="' + r[0] + '" aria-pressed="' + (demoRole === r[0]) + '">' + esc(r[1]) + "</button>").join("") +
     '</span><button class="demo-reset" data-act="demoreset" aria-label="Börja om demon">↺</button></div>';
 }
+
+/* Truppen: en trupp som skjuter uppåt längs vägen. Välj sida: port som ger fler soldater, eller tunna med bättre vapen. Boss på slutet. */
+SPX.squad = (() => {
+  const W = 540, H = 800, SY = 690, SPD = 100, LX = [135, 405], CAP = 150;
+  const WPN = [["Pistol", 1, "#FFE9A8"], ["Kulspruta", 1.6, "#FFB347"], ["Gevär", 2.5, "#7CFFB2"], ["Raketgevär", 4, "#FF6B7A"], ["Laser", 6, "#5CC8FF"], ["Plasma", 9, "#D58CFF"]];
+  const E = t => 4 * Math.pow(1 + t / 6, 1.9), rnd = (a, b) => a + Math.random() * (b - a);
+  const lose = (A, n, x) => { n = Math.round(n); if (n <= 0) return; n = Math.min(A.n, n); A.n -= n; A.lost += n; A.shake = 0.3; A.flash = { c: "#FF2244", t: 0.2 }; spFloat(A, x, SY - 50, "−" + n, "#FF6B7A"); if (A.n <= 0) A.done = "dead"; };
+  const gain = (A, n, x) => { const b = A.n; A.n = Math.min(CAP, A.n + n); spFloat(A, x, SY - 50, "+" + (A.n - b), "#7CFFB2"); fxBurst(A, A.x, SY, "#7CFFB2", 16, 180); };
+  /* Motståndet följer tiden, men anpassas lite efter hur stark truppen är så att man kan komma tillbaka. */
+  const F = A => { const e = E(A.el), d = A.n * WPN[A.w][1] * 4; return clamp(d * 1.15, e * 0.55, e); };
+  function gate(A, side){ const x2 = A.n >= 4 && Math.random() < 0.1; return { t: "gate", side, x: LX[side], y: -50, x2, val: x2 ? 0 : Math.max(-Math.floor(A.n / 2), Math.round(rnd(-0.45, 0.3) * Math.max(6, A.n * 0.5))), abs: 0, step: E(A.el) * 0.75, inc: Math.max(1, Math.round(A.n * 0.06)) }; }
+  function barrel(A, side){ const hp = F(A) * 2.4; return { t: "barrel", side, x: LX[side], y: -50, hp, max: hp, wpn: A.w < WPN.length - 1 }; }
+  function row(A){
+    A.rows++;
+    if (A.rows % 2) { const k = 3 + Math.floor(Math.random() * 5), both = Math.random() < 0.35, side = Math.floor(Math.random() * 2), hp = F(A) * 1.6 / k;
+      for (let i = 0; i < k; i++) A.en.push({ x: both ? rnd(50, W - 50) : LX[side] + rnd(-95, 95), y: -30 - Math.random() * 110, hp, max: hp, ph: Math.random() * 6 }); }
+    else { const g = Math.floor(Math.random() * 2), r = Math.random(); A.ob.push(gate(A, g), r < 0.6 ? barrel(A, 1 - g) : gate(A, 1 - g)); }
+  }
+  return {
+    W, H, limit: 150, hint: "Dra fingret i sidled. Truppen skjuter själv.",
+    how: [["👆", "Dra fingret i sidled. Truppen skjuter rakt uppåt hela tiden."], ["🚪", "Blå port ger fler soldater, röd tar bort. Skjut på porten så ökar siffran! ×2 dubblar truppen."],
+      ["🛢️", "Tunnan ger bättre vapen, men bara om du hinner skjuta sönder den. Annars smäller den och du förlorar soldater."], ["🤔", "Du hinner bara en sida. Port eller tunna? Chansa!"],
+      ["👾", "Skjut fienderna innan de når truppen. Sist kommer bossen."]],
+    init(A){ A.x = W / 2; A.n = 1; A.w = 0; A.en = []; A.ob = []; A.bl = []; A.kills = 0; A.lost = 0; A.rows = 0; A.next = 0.5; A.fire = 0; A.boss = null; A.sc = 0; },
+    step(A, dt){
+      let tx = null; A.ptr.forEach(p => { tx = p.x; }); if (A.keys.ArrowLeft) tx = A.x - 80; if (A.keys.ArrowRight) tx = A.x + 80;
+      if (tx != null) A.x = clamp(A.x + clamp(tx - A.x, -900 * dt, 900 * dt), 40, W - 40);
+      A.sc += SPD * dt; A.next -= dt;
+      if (A.el < 104 && A.next <= 0) { row(A); A.next = 3.5; }
+      if (!A.boss && A.el >= 110) { const hp = clamp(A.n * WPN[A.w][1] * 4 * 20, E(110) * 5, E(110) * 14); A.boss = { x: W / 2, y: -90, hp, max: hp }; A.sayCd = 0; spSay(A, "x", "BOSSEN KOMMER!", true); A.shake = 0.5; }
+      A.fire -= dt; if (A.fire <= 0) { A.fire = 0.25; const k = Math.min(A.n, 7), d = A.n / k * WPN[A.w][1], sp = Math.min(34, 8 + A.n * 0.6); for (let i = 0; i < k; i++) A.bl.push({ x: A.x + (k > 1 ? (i / (k - 1) - 0.5) * 2 * sp : 0), y: SY - 26, d }); }
+      A.en.forEach(e => { e.y += SPD * dt; e.x += clamp(A.x - e.x, -30 * dt, 30 * dt); e.ph += dt * 9; if (e.y >= SY - 14) { e.dead = 1; fxBurst(A, e.x, e.y, "#9BE564", 10, 150); lose(A, Math.max(1, A.n * 0.12), e.x); } });
+      A.ob.forEach(o => { o.y += SPD * dt; if (o.y < SY - 30 || o.used) return; o.used = 1; if (Math.abs(A.x - o.x) >= 135) return;
+        if (o.t === "barrel") { fxBurst(A, o.x, o.y, "#FFB347", 30, 260); lose(A, Math.min(A.n - 1, Math.max(1, A.n * 0.25)), o.x); spSay(A, "bad", "Tunnan small!"); }
+        else if (o.x2) { gain(A, A.n, o.x); A.sayCd = 0; spSay(A, "good", "Dubbel trupp!"); }
+        else { const v = o.val + o.inc * Math.floor(o.abs / o.step); if (v >= 0) { gain(A, v, o.x); if (v >= 8) spSay(A, "good"); } else lose(A, Math.min(-v, A.n - 1), o.x); } });
+      const B = A.boss; if (B) { B.y += 22 * dt; if (B.y >= SY - 70) { lose(A, A.n, A.x); A.done = "dead"; } }
+      for (const b of A.bl) { b.y -= 700 * dt; if (b.y < -10) { b.dead = 1; continue; }
+        if (B && Math.abs(b.x - B.x) < 80 && Math.abs(b.y - B.y) < 60) { b.dead = 1; B.hp -= b.d; if (Math.random() < 0.3) fxBurst(A, b.x, b.y, "#fff", 2, 80); if (B.hp <= 0) { A.kills += 10; A.won = 1; fxBurst(A, B.x, B.y, "#FFB347", 80, 380); fxBurst(A, B.x, B.y, "#D58CFF", 60, 300); A.shake = 0.9; A.boss = null; A.done = "win"; } continue; }
+        for (const e of A.en) if (!e.dead && Math.abs(b.x - e.x) < 17 && Math.abs(b.y - e.y) < 17) { b.dead = 1; e.hp -= b.d; if (e.hp <= 0) { e.dead = 1; A.kills++; fxBurst(A, e.x, e.y, "#9BE564", 9, 150); if (A.kills % 15 === 0) spSay(A, "good"); } break; }
+        if (b.dead) continue;
+        for (const o of A.ob) if (!o.used && !o.dead && Math.abs(b.x - o.x) < (o.t === "barrel" ? 34 : 118) && Math.abs(b.y - o.y) < 26) { b.dead = 1;
+          if (o.t === "barrel") { o.hp -= b.d; if (o.hp <= 0) { o.dead = 1; fxBurst(A, o.x, o.y, "#FFD23F", 30, 260); if (o.wpn && A.w < WPN.length - 1) { A.w++; A.sayCd = 0; spSay(A, "good", "Nytt vapen: " + WPN[A.w][0] + "!"); A.flash = { c: "#fff", t: 0.15 }; } else gain(A, Math.max(3, A.n * 0.25), o.x); } }
+          else if (!o.x2) o.abs += b.d; break; } }
+      A.bl = A.bl.filter(b => !b.dead); A.en = A.en.filter(e => !e.dead); A.ob = A.ob.filter(o => !o.dead && o.y < H + 60);
+    },
+    draw(A, g){
+      g.fillStyle = "#3E8E57"; g.fillRect(0, 0, W, H); const rg = g.createLinearGradient(0, 0, W, 0); rg.addColorStop(0, "#3A3F4D"); rg.addColorStop(0.5, "#4A5062"); rg.addColorStop(1, "#3A3F4D"); g.fillStyle = rg; g.fillRect(14, 0, W - 28, H);
+      g.fillStyle = "#F4F6FA"; g.fillRect(14, 0, 5, H); g.fillRect(W - 19, 0, 5, H); g.fillStyle = "rgba(255,255,255,.5)"; for (let y = (A.sc % 80) - 80; y < H; y += 80) g.fillRect(W / 2 - 3, y, 6, 44);
+      g.fillStyle = "rgba(0,0,0,.12)"; for (let y = (A.sc % 160) - 160; y < H; y += 160) { g.fillRect(60, y, 90, 5); g.fillRect(360, y + 80, 110, 5); }
+      g.textAlign = "center"; g.textBaseline = "middle";
+      A.ob.forEach(o => { if (o.t === "gate") { const v = o.x2 ? 1 : o.val + o.inc * Math.floor(o.abs / o.step), pos = v >= 0, c = o.x2 ? "#FFD23F" : pos ? "#38BDF8" : "#FF4D6D";
+          g.save(); g.globalAlpha = o.used ? 0.25 : 1; g.fillStyle = c + "55"; spRR(g, o.x - 118, o.y - 30, 236, 60, 10); g.fill(); g.shadowColor = c; g.shadowBlur = 16; g.strokeStyle = c; g.lineWidth = 5; g.stroke(); g.restore();
+          g.fillStyle = "#2A2F3D"; g.fillRect(o.x - 122, o.y - 36, 8, 72); g.fillRect(o.x + 114, o.y - 36, 8, 72);
+          if (!o.used) spText(g, o.x2 ? "×2" : (pos ? "+" : "−") + Math.abs(v), o.x, o.y + 1, 40, "#fff", 220); }
+        else { const k = Math.max(0, o.hp / o.max); g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(o.x + 4, o.y + 30, 34, 10, 0, 0, 7); g.fill();
+          const bg = g.createLinearGradient(o.x - 32, 0, o.x + 32, 0); bg.addColorStop(0, "#8A4B1F"); bg.addColorStop(0.5, "#D98A3D"); bg.addColorStop(1, "#7A3F18"); g.fillStyle = bg; spRR(g, o.x - 32, o.y - 34, 64, 68, 12); g.fill();
+          g.fillStyle = "#3A2412"; g.fillRect(o.x - 32, o.y - 20, 64, 6); g.fillRect(o.x - 32, o.y + 14, 64, 6); spText(g, String(Math.ceil(o.hp)), o.x, o.y, 24, "#fff", 80);
+          g.fillStyle = "rgba(0,0,0,.5)"; spRR(g, o.x - 40, o.y - 50, 80, 9, 4); g.fill(); g.fillStyle = "#FFD23F"; spRR(g, o.x - 40, o.y - 50, 80 * k, 9, 4); g.fill();
+          spText(g, o.wpn ? "🔫 vapen" : "+ soldater", o.x, o.y - 66, 17, "#FFE066", 200); } });
+      A.en.forEach(e => { const b = Math.sin(e.ph) * 2; g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(e.x + 2, e.y + 14, 13, 5, 0, 0, 7); g.fill(); g.fillStyle = "#6BBF3B"; g.beginPath(); g.arc(e.x, e.y + b, 14, 0, 7); g.fill(); g.fillStyle = "#4A8F26"; g.beginPath(); g.arc(e.x, e.y + b + 4, 14, 0.2, Math.PI - 0.2); g.fill();
+        g.fillStyle = "#fff"; g.beginPath(); g.arc(e.x - 5, e.y + b - 2, 4, 0, 7); g.arc(e.x + 5, e.y + b - 2, 4, 0, 7); g.fill(); g.fillStyle = "#C1121F"; g.beginPath(); g.arc(e.x - 5, e.y + b - 1, 1.8, 0, 7); g.arc(e.x + 5, e.y + b - 1, 1.8, 0, 7); g.fill();
+        if (e.hp < e.max) { g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(e.x - 14, e.y - 22, 28, 4); g.fillStyle = "#FF4D6D"; g.fillRect(e.x - 14, e.y - 22, 28 * Math.max(0, e.hp / e.max), 4); } });
+      const B = A.boss; if (B) { const b = Math.sin(A.el * 5) * 3; g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(B.x + 5, B.y + 62, 80, 18, 0, 0, 7); g.fill();
+        g.save(); g.shadowColor = "#D58CFF"; g.shadowBlur = 26; g.fillStyle = "#7B2FBF"; g.beginPath(); g.arc(B.x, B.y + b, 66, 0, 7); g.fill(); g.restore(); g.fillStyle = "#5A1F8F"; g.beginPath(); g.arc(B.x, B.y + b + 12, 66, 0.25, Math.PI - 0.25); g.fill();
+        g.fillStyle = "#3A1260"; [[-48, -52, -70, -96, -26, -62], [48, -52, 70, -96, 26, -62]].forEach(h => { g.beginPath(); g.moveTo(B.x + h[0], B.y + b + h[1]); g.lineTo(B.x + h[2], B.y + b + h[3]); g.lineTo(B.x + h[4], B.y + b + h[5]); g.fill(); });
+        g.fillStyle = "#fff"; g.beginPath(); g.arc(B.x - 22, B.y + b - 10, 15, 0, 7); g.arc(B.x + 22, B.y + b - 10, 15, 0, 7); g.fill(); g.fillStyle = "#C1121F"; g.beginPath(); g.arc(B.x - 22 + clamp((A.x - B.x) / 40, -5, 5), B.y + b - 6, 7, 0, 7); g.arc(B.x + 22 + clamp((A.x - B.x) / 40, -5, 5), B.y + b - 6, 7, 0, 7); g.fill();
+        g.strokeStyle = "#1D0A30"; g.lineWidth = 5; g.lineCap = "round"; g.beginPath(); g.moveTo(B.x - 24, B.y + b + 30); g.quadraticCurveTo(B.x, B.y + b + 18, B.x + 24, B.y + b + 30); g.stroke();
+        g.fillStyle = "rgba(0,0,0,.55)"; spRR(g, 60, 12, W - 120, 18, 9); g.fill(); g.fillStyle = "#D58CFF"; spRR(g, 60, 12, (W - 120) * Math.max(0, B.hp / B.max), 18, 9); g.fill(); spText(g, "BOSS", W / 2, 21, 13, "#fff", 100); }
+      g.save(); g.shadowColor = WPN[A.w][2]; g.shadowBlur = 10; g.fillStyle = WPN[A.w][2]; A.bl.forEach(b => { spRR(g, b.x - 2.5, b.y - 9, 5, 18, 2.5); g.fill(); }); g.restore();
+      const show = Math.min(A.n, 28), per = 7; for (let i = 0; i < show; i++) { const r = Math.floor(i / per), inRow = Math.min(per, show - r * per), c = i % per, x = A.x + (c - (inRow - 1) / 2) * 15, y = SY + r * 15 + Math.sin(A.el * 10 + i) * 1.5;
+        g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(x + 1, y + 8, 6, 2.5, 0, 0, 7); g.fill(); g.fillStyle = "#1D2333"; g.fillRect(x + 3, y - 14, 2.5, 10); g.fillStyle = A.col; g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.fill(); g.fillStyle = "#2F4A2A"; g.beginPath(); g.arc(x, y - 1, 6.5, Math.PI, 0); g.fill(); }
+      spText(g, String(A.n), A.x, SY - 34, 26, "#fff", 100);
+      g.fillStyle = "rgba(10,20,35,.6)"; spRR(g, 22, H - 40, 190, 30, 10); g.fill(); g.fillStyle = WPN[A.w][2]; g.font = "800 15px system-ui, sans-serif"; g.textAlign = "left"; g.fillText("Vapen: " + WPN[A.w][0], 34, H - 24);
+      if (A.el < 110) { g.fillStyle = "rgba(10,20,35,.6)"; spRR(g, W - 172, H - 40, 150, 30, 10); g.fill(); g.fillStyle = "#fff"; g.textAlign = "right"; g.fillText("Boss om " + Math.ceil(110 - A.el) + " s", W - 34, H - 24); }
+    },
+    hud(A){ return "Truppen · " + A.n + " soldater · " + A.kills + " fiender"; },
+    result(A){ const win = A.done === "win", dead = A.done === "dead";
+      return { title: win ? "Seger! Bossen besegrad" : dead ? "Truppen föll" : A.kills + " fiender", lines: [A.kills + " fiender besegrade, " + A.n + " soldater kvar", "Vapen: " + WPN[A.w][0]], pts: Math.min(10, Math.floor(A.kills / 8) + (win ? 3 : 0)), rec: A.kills || null, better: (x, y) => x > y }; }
+  };
+})();
 
 function render(){
   const nav = tabsEl.parentNode;
