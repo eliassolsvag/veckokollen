@@ -1069,11 +1069,13 @@ function viewJag(){
 /* ---------- Version och nyheter ----------
    Ny version bara när appen ändras funktionellt. Nya läxor, prov och scheman kommer från databasen och ger ingen ny version.
    Skriv det användaren märker eller har nytta av, kort och utan teknik. Nyaste överst. */
-const PUSH_REL = { v: "2.11", d: "2026-12-07", items: [
+const PUSH_REL = { v: "2.12", d: "2026-12-07", items: [
     "Notiser: barnen kan få dagens viktigaste varje morgon, kl. 7 på vardagar och kl. 9 på helger.",
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.11", d: "2026-12-07", items: [
+    "I jakterna får du mynt först när du har alla rätt på en bana. Försök igen tills du klarar den utan fel."] },
   { v: "2.10", d: "2026-12-07", items: [
     "Ingen daglig gräns för spel längre. Du kan spela så länge du har mynt, och tjäna fler när de tar slut."] },
   { v: "2.9", d: "2026-12-07", items: [
@@ -1320,12 +1322,13 @@ function startLevel(id, n){
 function finishGame(){
   const g = S.game, boss = g.n === "boss", s = boss ? (g.miss <= 1 ? 3 : g.miss <= 3 ? 2 : 1) : (g.miss === 0 ? 3 : g.miss === 1 ? 2 : 1), gs = gameState(g.id);
   g.stars = s; g.best = (gs.stars[g.n] || 0) < s;
-  if (g.best) { pts((s - (gs.stars[g.n] || 0)) * 3); gs.stars[g.n] = s; coinAdd("lv:" + g.id + ":" + g.n); }
+  if (g.best) { pts((s - (gs.stars[g.n] || 0)) * 3); gs.stars[g.n] = s; }
+  g.coin = g.miss === 0 && coinAdd("lv:" + g.id + ":" + g.n);
   save();
 }
 function gameSummary(){
   const g = S.game, d = DATA.decks.find(x => x.id === g.id), msg = g.stars === 3 ? "Alla rätt på första försöket!" : g.stars === 2 ? "Nästan felfritt. En gång till ger tre stjärnor." : "Du tog dig i mål. Spela igen och ta fler stjärnor.";
-  let h = '<div class="done win"><p class="bigstar">' + starTxt(g.stars) + "</p><h2>" + (g.n === "boss" ? "Bossen är besegrad!" : "Banan är klar!") + "</h2><p>" + msg + (g.best ? " Nytt rekord." : "") + '</p></div><div class="row">';
+  let h = '<div class="done win"><p class="bigstar">' + starTxt(g.stars) + "</p><h2>" + (g.n === "boss" ? "Bossen är besegrad!" : "Banan är klar!") + "</h2><p>" + msg + (g.best ? " Nytt rekord." : "") + "</p><p>" + (g.coin ? coinHtml("+1") + " mynt för alla rätt!" : g.miss ? "Sätt alla rätt på banan så får du ett mynt." : "") + '</p></div><div class="row">';
   if (g.stars === 3) h += '<button class="btn gold" data-act="bonus">Spela bonusspelet, 2 minuter</button>';
   if (gameDone(d)) h += '<button class="btn gold" data-act="diploma" data-id="' + g.id + '">Hämta ditt diplom!</button>';
   if (g.n !== "boss" && g.n < g.last) h += '<button class="btn" data-act="level" data-id="' + g.id + '" data-n="' + (g.n + 1) + '">Nästa bana</button>';
@@ -1762,7 +1765,7 @@ function viewSpel(){
   let h = header();
   const real = spReal(), L = spLeft(), a = spOf(), b = boardStats();
   if (real) h += '<div class="sp-tok' + (L.left ? " on" : "") + '"><b>' + coinHtml(L.coins) + " mynt" + (L.coins ? " att spela för" : " · klara en uppgift eller övning") +
-    "</b><span>Ett spel kostar 1 mynt. Du får 1 mynt för varje klar uppgift, läxpass, övning och Grej of the Day. Hänga gubbe är gratis, och " + SP_HANG + " klarade ord ger 1 mynt. Du kan spela så länge du har mynt.</span></div>";
+    "</b><span>Ett spel kostar 1 mynt. Du får 1 mynt för varje klar uppgift, läxpass, övning och Grej of the Day. I jakterna får du myntet först när du har alla rätt på en bana. Hänga gubbe är gratis, och " + SP_HANG + " klarade ord ger 1 mynt. Du kan spela så länge du har mynt.</span></div>";
   else h += '<div class="sp-tok"><b>Provspela</b><span>Som förälder provspelar du. Inget sparas och inga poäng räknas.</span></div>';
   h += '<div class="sec"><h3>Spelen</h3><div class="sp-games">' + SPL.map(id => {
     const g = SPG[id], rec = real && (a.best || {})[id] ? spFmt(id, a.best[id]) : "", none = id === "hang" && !SPX.hang.count(st.kid), free = id === "hang", dis = (real && !free && !L.left) || none ? " disabled" : "";
