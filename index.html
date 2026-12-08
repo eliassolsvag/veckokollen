@@ -47,7 +47,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:
 h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.1}
 h1{font-size:30px;font-weight:800}
 h2{font-size:21px;font-weight:800}
-h3{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-family:var(--body)}
+h3{font-size:15px;font-weight:700;color:var(--muted);font-family:var(--body)}
 p{margin:0}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
 button:focus-visible,input:focus-visible{outline:3px solid var(--kid);outline-offset:2px}
@@ -293,6 +293,22 @@ nav button[aria-current="page"]{background:var(--kid-soft);box-shadow:inset 0 -4
 .demo-txt{opacity:.75;flex:1;min-width:120px} .demo-who{display:flex;gap:4px}
 .demo-who button,.demo-reset{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:999px;padding:6px 11px;font:inherit;font-weight:700;cursor:pointer}
 .demo-who button[aria-pressed="true"]{background:#fff;color:#111}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap} .stat-top b{font-family:var(--display);font-size:22px} .stat-top span{color:var(--muted);font-size:13px}
+.hero{background:var(--surface);border:3px solid var(--kid);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 22px rgba(0,0,0,.08)}
+.hero-k{margin:0;font-weight:800;color:var(--kid);font-size:15px;display:flex;justify-content:space-between;gap:10px} .hero-k span{color:var(--muted);font-weight:600}
+.hero h2{font-size:25px;line-height:1.2} .hero-s{margin:0;color:var(--muted);font-size:15px} .hero ol{margin:0;padding-left:24px;font-size:16px;line-height:1.5;display:flex;flex-direction:column;gap:6px}
+.hero .row{display:flex;gap:10px} .hero-btn{flex:1;font-size:20px;min-height:60px} .hero .task{border:0;padding:0;background:none}
+.fold{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:54px;color:var(--ink);font-size:16px}
+.fold b{font-weight:700} .fold span{color:var(--muted);margin-left:auto;font-size:14px} .fold i{font-style:normal;color:var(--muted);transition:transform .15s} .fold[aria-expanded="true"] i{transform:rotate(90deg)}
+.fold-note{margin:0;color:var(--muted);font-size:14px}
+.calm{background:var(--kid-soft);border-radius:18px;padding:20px;text-align:center} .calm h2{font-size:24px} .calm p{margin:6px 0 0}
+.zerocard{background:linear-gradient(135deg,#1B2550,#3B1F6B);color:#fff;border-radius:20px;padding:26px 18px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.zerocard h2{font-size:22px} .zerocard p{margin:0}
+.zero-big{font-family:Impact,'Arial Black',var(--display);font-size:52px;font-weight:900;font-style:italic;line-height:1;background:linear-gradient(#FFF27A,#FF7A1A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.zero{position:fixed;inset:0;z-index:1200;background:#0B1626} .zero canvas{width:100%;height:100%;display:block}
+.zero-ui{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;justify-content:center;gap:10px}
+.zero-ok{min-width:190px;font-size:18px;box-shadow:0 6px 18px rgba(0,0,0,.35)} .zero-mute{background:rgba(20,24,40,.7);color:#fff;border:0;border-radius:12px;font-size:22px;width:54px;min-height:48px}
 .sp-note{font-size:13px;color:var(--muted);margin:8px 0 0}
 .sp-cta{display:block;width:100%;text-align:left;margin:12px 0;padding:14px 16px;border-radius:16px;border:0;background:var(--kid);color:var(--on-kid);font:inherit;font-weight:700;font-size:16px;cursor:pointer}
 .sp-ov{position:fixed;inset:0;z-index:1000;background:#0B1626;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);user-select:none;-webkit-user-select:none}
@@ -686,7 +702,7 @@ function syncDay(){
   const days = st.days[st.kid] || (st.days[st.kid] = {});
   const was = !!days[d];
   if (it.length && it.every(x => m[x.key])) days[d] = true; else delete days[d];
-  if (!was && days[d]) celebrate();
+  if (!was && days[d]) zeroShow();
 }
 function streak(){
   const days = st.days[st.kid] || {}; let d = today(), n = 0;
@@ -1094,6 +1110,10 @@ const PUSH_REL = { v: "2.16", d: "2026-12-07", items: [
     "Föräldrar kan få en sammanfattning av barnens dag kl. 19, och en påminnelse om prov dagen efter.",
     "Notiserna slås på eller av längst ner i appen, en gång per enhet."] };
 const RELEASES = [].concat(CLOUD && CLOUD.push ? [PUSH_REL] : [], [
+  { v: "2.20", d: "2026-12-08", items: [
+    "I dag är enklare: du ser nästa steg överst, och bara det som gäller just nu. Det du har gjort flyttas undan.",
+    "Resten av dagen, skolschemat, maten och läsningen ligger hopfällda. Tryck för att öppna.",
+    "ZERO LEFT: när allt är klart kommer ett firande med spelmanslag."] },
   { v: "2.19", d: "2026-12-08", items: [
     "Truppen har svenska soldater i kamouflage och svenska vapen: kpist m/45, Ak 4, Ak 5, Ksp 58, granatgevär och Robot 57.",
     "Tanks och Kanonborgen: du kör Stridsvagn 122, Sveriges Leopard 2, mot en T-90. Nya vagnar, larvspår, rekyl och mynningsflammor."] },
@@ -1187,52 +1207,83 @@ function taskBtn(x, title, sub, ex, extra, lines){
 function section(name, items, html, empty){
   return '<div class="sec"><h3>' + name + '</h3><div class="list">' + (items.length ? items.map(html).join("") : '<p class="empty">' + empty + "</p>") + "</div></div>";
 }
+/* ---------- I dag: ett steg i taget ----------
+   Dagen delas i block efter klockan. Bara nästa steg och det aktuella blocket är utfällt.
+   Det som är klart flyttas undan, och allt som inte är en uppgift ligger hopfällt längre ner. */
+let IDG = { open: {}, steps: {}, all: false };
+const nowHour = () => DEMO ? 16 : new Date().getHours();
+const foldHtml = (id, label, right, body) => '<div class="sec"><button class="fold" data-act="fold" data-id="' + id + '" aria-expanded="' + !!(IDG.open[id] || IDG.all) + '"><i aria-hidden="true">▸</i><b>' + label + "</b><span>" + right + "</span></button>" + (IDG.open[id] || IDG.all ? body() : "") + "</div>";
+function idagRow(x, full){
+  const d = iso(today());
+  if (x.gotd) { const gd = gotdToday(), gn = Math.min(gotdWeek(), GOAL);
+    return '<button class="task" data-act="tab" data-id="ova" aria-pressed="' + gd + '"><span class="box">' + (gd ? "✓" : "") + '</span><span class="grow"><span class="t">' + (gd ? "Dagens Grej of the Day" : "Gör dagens Grej of the Day under Öva") +
+      '</span><br><span class="s">' + gn + " av " + GOAL + " godkända den här veckan. Tre ger Pringles på fredag." + (gotdDue() >= 0 ? " En minnesfråga väntar." : "") + "</span></span></button>"; }
+  if (x.r) return taskBtn(x, x.r.title);
+  if (x.h) return x.pass != null ? passRow(x) : '<div class="task" style="padding:0">' + taskBtn(x, x.h.subject + ": " + x.h.title, "Till " + nice(parse(x.due)) + (x.due < d ? ". Försenad." : ""), x.h.ex, ' style="border:0;flex:1"') +
+    (x.h.deck ? '<button class="link" data-act="open" data-id="' + esc(x.h.deck) + '">Öva</button>' : "") + "</div>";
+  const steps = x.c ? choreSteps(x.c) : (x.t.steps || []), title = x.c ? x.c.title : x.t.title, show = full || IDG.steps[x.key], sub = x.t && x.t.date < d ? "Från " + nice(parse(x.t.date)) + "." : null;
+  if (!steps.length) return taskBtn(x, title, sub);
+  return '<div class="task" style="padding:0">' + taskBtn(x, title, show ? sub : (sub ? sub + " " : "") + steps.length + (steps.length === 1 ? " steg" : " steg"), false, ' style="border:0;flex:1"', show ? steps : null) +
+    '<button class="link" data-act="steps" data-key="' + x.key + '">' + (show ? "Dölj" : "Visa hur") + "</button></div>";
+}
+function idagHero(x, blk){
+  const d = iso(today()), k = '<p class="hero-k">Nästa steg <span>' + esc(blk.name) + " · " + blk.left.length + " kvar</span></p>";
+  if (x.gotd || x.pass != null) return '<div class="hero">' + k + idagRow(x, true) + "</div>";
+  const title = x.r ? x.r.title : x.h ? x.h.subject + ": " + x.h.title : x.c ? x.c.title : x.t.title, steps = x.c ? choreSteps(x.c) : x.t ? (x.t.steps || []) : [];
+  const sub = x.h ? "Till " + nice(parse(x.due)) + (x.due < d ? ". Försenad." : "") : x.t && x.t.date < d ? "Från " + nice(parse(x.t.date)) + ". Står kvar tills den är gjord." : "";
+  return '<div class="hero">' + k + "<h2>" + esc(title) + "</h2>" + (sub ? '<p class="hero-s">' + esc(sub) + "</p>" : "") + (x.h && x.h.ex ? "<p>" + exChip({ ex: true }) + "</p>" : "") +
+    (steps.length > 1 ? "<ol>" + steps.map(l => "<li>" + esc(l) + "</li>").join("") + "</ol>" : steps.length ? '<p class="hero-s">' + esc(steps[0]) + "</p>" : "") +
+    '<div class="row">' + (x.h && x.h.deck ? '<button class="btn ghost" data-act="open" data-id="' + esc(x.h.deck) + '">Öva</button>' : "") +
+    '<button class="btn hero-btn" data-act="toggle" data-key="' + x.key + '" aria-pressed="false">Klar ✓</button></div></div>';
+}
 function viewIdag(){
-  const it = todaysItems(), m = doneMap(), n = it.all.length, dn = it.all.filter(x => m[x.key]).length;
-  const d = iso(today()), ev = eventsOn(today()).filter(e => e.type !== "laxa" && !e.sum), ls = lessons(st.kid, today());
+  const it = todaysItems(), m = doneMap(), n = it.all.length, dn = it.all.filter(x => m[x.key]).length, left = n - dn;
+  const d = iso(today()), ev = eventsOn(today()).filter(e => e.type !== "laxa" && !e.sum), ls = lessons(st.kid, today()), hr = nowHour();
   let h = header();
-  h += verNewHtml();
-  h += pushCard();
+  if (!isKidUser()) h += verNewHtml();
   h += readTimerHtml();
-  h += julHtml(today());
   if (!canStore) h += '<div class="gate"><h2>Det här sparas inte</h2><p>Webbläsaren på den här enheten sparar inte det du bockar av. Visa pappa eller mamma.</p></div>';
   (DATA.kudos || []).filter(k => k.who === st.kid && d >= k.from && d <= k.to && !((st.kudos || {})[k.id])).forEach(k => {
     h += '<div class="kudos"><div class="kmedal" aria-hidden="true">🏆</div><div><h2>' + esc(k.title) + "</h2><p>" + esc(k.text) + "</p>" + (k.by ? '<p class="kby">' + esc(k.by) + "</p>" : "") +
       '<button class="btn" data-act="kudos" data-id="' + esc(k.id) + '">Tack!</button></div></div>';
   });
-  h += '<div class="score"><div><b>' + dn + " av " + n + '</b><span>klart i dag</span><div class="bar"><i style="width:' + (n ? Math.round(dn/n*100) : 0) + '%"></i></div></div>' +
-       '<div><b>★ ' + (st.points[st.kid] || 0) + '</b><span>poäng</span></div><div><b>' + streak() + '</b><span>dagar i rad</span></div></div>';
+  h += '<div class="stat"><div class="stat-top"><b>' + (n && !left ? "0 kvar. Allt klart!" : left + " kvar i dag") + "</b><span>" + dn + " av " + n + " klart · ★ " + (st.points[st.kid] || 0) + " · " + streak() + ' dagar i rad</span></div><div class="bar"><i style="width:' + (n ? Math.round(dn / n * 100) : 0) + '%"></i></div></div>';
+  const gate = it.hw.concat(it.ch), gleft = gate.filter(x => !m[x.key]);
+  const B = [["morgon", "Morgon", it.morgon], ["skarm", "Före skärmtid", gate], ["mer", "Också i dag", it.td.concat(it.g)], ["kvall", "Kväll", it.kvall]].map(([id, name, items], i) => ({ id, name, i, items, left: items.filter(x => !m[x.key]) }));
+  const order = hr < 11 ? [0, 1, 2] : hr < 17 ? [1, 2, 0] : hr < 19 ? [1, 2, 3, 0] : [3, 1, 2, 0], act = order.map(i => B[i]).find(b => b.left.length);
+  if (n && !left) h += '<div class="zerocard"><p class="zero-big">ZERO LEFT</p><h2>Allt är klart i dag. Du är grym!</h2><p>Inget kvar på listan.</p><button class="btn" data-act="zero">🎻 Spela upp firandet</button></div>';
+  else if (act) { h += idagHero(act.left[0], act);
+    if (act.left.length > 1) h += '<div class="sec"><h3>Sedan</h3><div class="list">' + act.left.slice(1).map(x => idagRow(x)).join("") + "</div></div>"; }
+  else if (left) h += '<div class="calm"><h2>Klart för nu!</h2><p>Kvällens ' + B[3].left.length + (B[3].left.length === 1 ? " sak" : " saker") + " kommer klockan 17. Gör något du gillar.</p></div>";
+  if (gate.length && !gleft.length) h += '<div class="done"><h2>Sysslor och läxor är klara!</h2><p>Ta en bild på det du gjort och skicka den till pappa på sms. Sedan godkänner han skärmtiden.</p></div>';
   h += spCta();
-  const gate = it.hw.concat(it.ch), left = gate.filter(x => !m[x.key]);
-  if (gate.length && !left.length) h += '<div class="done"><h2>Sysslor och läxor är klara!</h2><p>Ta en bild på det du gjort och skicka den till pappa på sms. Sedan godkänner han skärmtiden.</p>' +
-    (dn === n ? "<p>Hela dagens lista är klar. Stjärnklart jobbat!</p>" : "") + "</div>";
-  else if (gate.length) h += '<div class="gate"><h2>Ingen skärmtid än</h2><p>Gör klart det här först:</p><ul>' +
-    left.map(x => "<li>" + esc(x.label || (x.h ? x.h.subject + ": " + x.h.title : x.c.title)) + "</li>").join("") + "</ul></div>";
   if (ev.length) h += '<div class="sec"><h3>I dag i kalendern</h3><div class="list">' + ev.map(evHtml).join("") + "</div></div>";
-  if (ls.length) h += '<div class="sec"><h3>Skoldagen</h3><div class="list">' + ls.map(l => '<div class="ev skola"><span class="k">' + esc(l[0]) + '</span><span class="grow">' + esc(l[2]) + ' <span style="color:var(--muted)">till ' + esc(l[1]) + "</span></span></div>").join("") +
-    (l => l ? '<div class="ev lunch"><span class="k">Lunch</span><span class="grow">' + esc(lunchTxt(l)) + "</span></div>" : "")(lunch(st.kid, today())) + "</div></div>";
-  h += (ml => ml && (ml.dinner || (ls.length && ml.snacks.length)) ? '<div class="sec"><h3>Mat i dag</h3><div class="list">' +
-    (ls.length && ml.snacks.length ? '<div class="ev middag"><span class="k">Mellis</span><span class="grow">Efter skolan, välj ett: ' + ml.snacks.map(esc).join(" · ") + "</span></div>" : "") +
-    (ml.dinner ? '<div class="ev middag"><span class="k">Middag</span><span class="grow">' + esc(ml.dinner) + "</span></div>" : "") + "</div></div>" : "")(mealsOn(today()));
-  h += section("Morgon", it.morgon, x => taskBtn(x, x.r.title), "Inget inlagt.");
-  h += section('Skolan <span class="chip">Före skärmtid</span>', it.hw, x => x.pass != null ? passRow(x) : '<div class="task" style="padding:0">' +
-    taskBtn(x, x.h.subject + ": " + x.h.title, "Till " + nice(parse(x.due)) + (x.due < d ? ". Försenad." : ""), x.h.ex, ' style="border:0;flex:1"') +
-    (x.h.deck ? '<button class="link" data-act="open" data-id="' + esc(x.h.deck) + '">Öva</button>' : "") + "</div>", "Inga läxor inlagda just nu.");
-  h += section('Hemma <span class="chip">Före skärmtid</span>', it.ch, x => taskBtn(x, x.c.title, null, false, "", choreSteps(x.c)),
-    "Inga uppgifter hemma i dag.");
-  if (it.td.length) h += section("Att göra", it.td, x => taskBtn(x, x.t.title, x.t.date < d ? "Från " + nice(parse(x.t.date)) + ". Står kvar tills den är gjord." : null, false, "", x.t.steps), "");
-  if (DATA.gotd && DATA.gotd.length) { const gd = gotdToday(), gn = Math.min(gotdWeek(), GOAL), req = it.g.length > 0, nx = gotdNext();
-    h += '<div class="sec"><h3>Grej of the Day' + (req && !gd ? ' <span class="chip">Tills veckans tre är klara</span>' : "") + '</h3><button class="task" data-act="tab" data-id="ova" aria-pressed="' + gd + '"><span class="box">' + (gd ? "✓" : "") + '</span><span class="grow"><span class="t">' +
-    (gd ? "Dagens grej" : nx < 0 ? "Alla grejer är gjorda" : req ? "Gör dagens grej under Öva" : "Veckans tre är klara. Gör en extra om du vill") + '</span><br><span class="s">' + (gd ? "Klar och godkänd i dag. " : "") + gn + " av " + GOAL + " godkända den här veckan. Tre ger Pringles på fredag." + (gotdDue() >= 0 ? " En minnesfråga väntar." : "") + "</span></span></button></div>"; }
-  const rd = readMap()[d] || 0, wr = weekReads(), goal = 5;
-  h += '<div class="sec"><h3>Läsning</h3><div class="deck"><div><h2>' + wr + " av " + goal + ' läspass den här veckan</h2><div class="bar"><i style="width:' + Math.min(100, Math.round(wr / goal * 100)) + '%"></i></div></div>' +
+  B.forEach(b => { if (b === act || !b.left.length) return;
+    h += foldHtml("b-" + b.id, b.id === "morgon" && hr >= 11 ? "Kvar från morgonen" : b.id === "kvall" && hr < 17 ? "Kväll, från klockan 17" : b.name, b.left.length + " kvar", () => '<div class="list">' + b.left.map(x => idagRow(x)).join("") + "</div>"); });
+  const ml = mealsOn(today()), lu = lunch(st.kid, today());
+  if (ls.length || (ml && ml.dinner)) h += foldHtml("info", ls.length ? "Skoldagen och maten" : "Maten i dag", ls.length ? ls[0][0] + "–" + ls[ls.length - 1][1] : "", () =>
+    (ls.length ? '<h3>Skoldagen</h3><div class="list">' + ls.map(l => '<div class="ev skola"><span class="k">' + esc(l[0]) + '</span><span class="grow">' + esc(l[2]) + ' <span style="color:var(--muted)">till ' + esc(l[1]) + "</span></span></div>").join("") +
+      (lu ? '<div class="ev lunch"><span class="k">Lunch</span><span class="grow">' + esc(lunchTxt(lu)) + "</span></div>" : "") + "</div>" : "") +
+    (ml && (ml.dinner || (ls.length && ml.snacks.length)) ? '<h3>Mat i dag</h3><div class="list">' +
+      (ls.length && ml.snacks.length ? '<div class="ev middag"><span class="k">Mellis</span><span class="grow">Efter skolan, välj ett: ' + ml.snacks.map(esc).join(" · ") + "</span></div>" : "") +
+      (ml.dinner ? '<div class="ev middag"><span class="k">Middag</span><span class="grow">' + esc(ml.dinner) + "</span></div>" : "") + "</div>" : ""));
+  const rd = readMap()[d] || 0, wr = weekReads(), goal = 5, optG = DATA.gotd && DATA.gotd.length && !it.g.length;
+  if (readRun()) IDG.open.extra = true;
+  h += foldHtml("extra", "Läsning" + (optG ? " och extra" : ""), wr + " av " + goal + " läspass", () =>
+    (optG ? '<div class="list">' + idagRow({ gotd: true }) + "</div>" : "") +
+    '<div class="deck"><div><h2>' + wr + " av " + goal + ' läspass den här veckan</h2><div class="bar"><i style="width:' + Math.min(100, Math.round(wr / goal * 100)) + '%"></i></div></div>' +
     '<div class="row"><button class="btn' + (rd >= 1 ? "" : " ghost") + '" data-act="read" data-n="1" aria-pressed="' + (rd >= 1) + '">' + (rd >= 1 ? "✓ " : "") + 'Läst 20 minuter</button>' +
     '<button class="btn' + (rd >= 2 ? "" : " ghost") + '" data-act="read" data-n="2" aria-pressed="' + (rd >= 2) + '">' + (rd >= 2 ? "✓ " : "") + "Ett pass till</button></div>" +
     (readRun() ? '<p style="color:var(--muted)">Läsklockan går. Den syns överst på sidan.</p>' : '<button class="btn" data-act="rstart">Starta läsklockan, 20 minuter</button>') +
     (wr >= goal ? '<p class="fb">Veckans läsmål är nått! Välj en belöning tillsammans med en vuxen.</p>'
-                : '<p style="color:var(--muted)">Läs ostört i 20 minuter, på ditt rum eller tillsammans. Berätta sedan kort för en vuxen vad du läste, så bockar ni av ihop. Fem pass på en vecka ger en belöning, och det blir ett nytt försök varje måndag.</p>') +
-    '<p style="color:var(--muted)">Belöningar att välja på: ' + esc((DATA.rewards || []).join(", ")) + ".</p></div></div>";
-  h += section("Kväll", it.kvall, x => taskBtn(x, x.r.title), "Inget inlagt.");
+                : '<p style="color:var(--muted)">Läs ostört i 20 minuter. Berätta sedan kort för en vuxen vad du läste, så bockar ni av ihop. Fem pass på en vecka ger en belöning.</p>') +
+    '<p style="color:var(--muted)">Belöningar att välja på: ' + esc((DATA.rewards || []).join(", ")) + ".</p></div>");
+  const doneItems = it.all.filter(x => m[x.key]);
+  if (doneItems.length) h += foldHtml("klart", "✓ Klart i dag", String(doneItems.length), () => '<p class="fold-note">Tryck på en rad om du bockade av fel.</p><div class="list">' + doneItems.map(x => idagRow(x)).join("") + "</div>");
+  h += '<button class="btn plain" data-act="idgall" aria-pressed="' + IDG.all + '">' + (IDG.all ? "Visa bara nästa steg" : "Visa hela dagen") + "</button>";
+  if (isKidUser()) h += verNewHtml();
+  h += pushCard();
+  h += julHtml(today());
   if (!CLOUD) h += '<button class="btn plain" data-act="xopen">Flytta framsteg till en annan enhet</button>';
   return h;
 }
@@ -2791,6 +2842,140 @@ SPX.squad = (() => {
   };
 })();
 
+/* ---------- ZERO LEFT: firandet när dagens lista är tom. Slag i slag som i ett fightingspel, sedan ett spelmanslag framför årstiden. ---------- */
+const MUTEKEY = "veckokollen-mute";
+let Z = null;
+const zSeason = d => { const m = d.getMonth(); return m === 11 || m < 2 ? "vinter" : m < 5 ? "var" : m < 8 ? "sommar" : "host"; };
+const Z_MEL = [[74, .5], [78, .5], [81, 1], [78, 1], [79, .5], [76, .5], [78, 1], [74, 1], [76, .5], [78, .5], [79, .5], [81, .5], [83, 1], [81, 2], [81, 1], [83, .5], [81, .5], [79, 1], [83, 1], [81, .5], [79, .5], [78, 1], [81, 1], [79, .5], [78, .5], [76, .5], [74, .5], [73, .5], [76, .5], [74, 3]];
+const Z_BAR = [[50, [62, 66, 69]], [43, [62, 67, 71]], [45, [61, 64, 69]], [50, [62, 66, 69]], [43, [62, 67, 71]], [50, [62, 66, 69]], [45, [61, 64, 69]], [50, [62, 66, 69]]];
+const Z_BEAT = 0.46, Z_START = 2.7;
+function zeroAudio(){
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !Z) return;
+    const ac = Z.ac = new AC(), out = ac.createGain(); out.gain.value = 0.24; out.connect(ac.destination); if (ac.resume) ac.resume();
+    const hz = m => 440 * Math.pow(2, (m - 69) / 12), t0 = ac.currentTime + 0.06 - Math.min(Z_START + 20, Z.el || 0);
+    const note = (m, t, dur, type, vol, cut, vib) => { if (t + dur < ac.currentTime) return; const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = type; o.frequency.value = hz(m); f.type = "lowpass"; f.frequency.value = cut;
+      if (vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5.6; lg.gain.value = hz(m) * 0.006; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.1); }
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.035); g.gain.setValueAtTime(vol, t + Math.max(0.04, dur - 0.07)); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05); };
+    const boom = t => { if (t < ac.currentTime) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.28); g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.34); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.4);
+      const n = ac.createBufferSource(), b = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.14), ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length); n.buffer = b; const ng = ac.createGain(); ng.gain.value = 0.5; n.connect(ng); ng.connect(out); n.start(t); };
+    if (!Z.calm) [0.15, 0.6, 1.35].forEach(t => boom(t0 + t));
+    for (let rep = 0; rep < 2; rep++) { const s = t0 + Z_START + rep * 24 * Z_BEAT; let b = 0;
+      Z_MEL.forEach(([m, d]) => { note(m, s + b * Z_BEAT, d * Z_BEAT * 0.94, "sawtooth", 0.2, 2400, true); note(m - 12, s + b * Z_BEAT, d * Z_BEAT * 0.9, "triangle", 0.1, 1500, false); b += d; });
+      Z_BAR.forEach(([bass, ch], i) => { const bt = s + i * 3 * Z_BEAT; note(bass, bt, Z_BEAT * 1.6, "triangle", 0.34, 600, false); note(bass + 7, bt + 2 * Z_BEAT, Z_BEAT * 0.8, "triangle", 0.2, 600, false);
+        [0, 2].forEach(k => ch.forEach(c => note(c, bt + k * Z_BEAT, Z_BEAT * 0.5, "square", 0.035, 1800, false))); }); }
+  } catch (e) {}
+}
+function zeroShow(){
+  if (Z || typeof document.createElement !== "function") return;
+  const ov = document.createElement("div"); ov.className = "zero"; let mute = false; try { mute = localStorage.getItem(MUTEKEY) === "1"; } catch (e) {}
+  ov.innerHTML = '<canvas></canvas><div class="zero-ui"><button type="button" class="zero-mute" data-z="mute" aria-label="Ljud av eller på">' + (mute ? "🔇" : "🔊") + '</button><button type="button" class="btn zero-ok" data-z="close">Fortsätt</button></div>';
+  document.body.appendChild(ov); document.body.classList.add("sp-on");
+  const cv = ov.querySelector("canvas"), t = today();
+  Z = { ov, cv, g: cv.getContext("2d"), t0: performance.now(), el: 0, mute, parts: [], notes: [], nt: 0, pt: 0, sea: zSeason(t), dec: t.getMonth() === 11,
+        calm: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) };
+  zeroSize(); if (!mute) zeroAudio();
+  ov.addEventListener("click", e => { const b = e.target.closest("[data-z]"); if (!b || !Z) return;
+    if (b.dataset.z === "close") zeroClose();
+    else { Z.mute = !Z.mute; try { localStorage.setItem(MUTEKEY, Z.mute ? "1" : "0"); } catch (x) {} b.textContent = Z.mute ? "🔇" : "🔊"; if (Z.mute) { if (Z.ac) Z.ac.suspend(); } else if (Z.ac) Z.ac.resume(); else zeroAudio(); } });
+  requestAnimationFrame(zeroLoop);
+}
+function zeroSize(){ if (!Z) return; const w = window.innerWidth, h = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1), s = Math.min(w / 540, h / 760); Z.s = s; Z.dpr = dpr; Z.W = w / s; Z.H = h / s; Z.cv.width = Math.round(w * dpr); Z.cv.height = Math.round(h * dpr); }
+addEventListener("resize", zeroSize);
+function zeroClose(){ if (!Z) return; try { if (Z.ac) Z.ac.close(); } catch (e) {} Z.ov.remove(); if (!A) document.body.classList.remove("sp-on"); Z = null; }
+const zEase = t => { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); };
+function zScene(g, W, H, el){
+  const GY = H * 0.72, sea = Z.sea, R = (i, k) => ((i * 9301 + k * 49297) % 233280) / 233280;
+  const sky = g.createLinearGradient(0, 0, 0, GY), stops = { vinter: ["#081640", "#1E3F86", "#5B6FB5"], var: ["#6FC3F2", "#A8DEF8", "#E4F6FF"], sommar: ["#2F9BEA", "#7CCBF5", "#D6F1FF"], host: ["#3A2A6B", "#D9654A", "#FFC46B"] }[sea];
+  stops.forEach((c, i) => sky.addColorStop(i / 2, c)); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (sea === "vinter") { for (let i = 0; i < 60; i++) { g.fillStyle = "rgba(255,255,255," + (0.35 + R(i, 1) * 0.6) + ")"; g.beginPath(); g.arc(R(i, 2) * W, R(i, 3) * GY * 0.8, 0.8 + R(i, 4) * 1.4, 0, 7); g.fill(); }
+    [["rgba(90,255,170,.22)", 0.2, 30], ["rgba(120,220,255,.16)", 0.3, 44], ["rgba(180,120,255,.14)", 0.14, 24]].forEach(([c, y, a], k) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, GY * y); for (let x = 0; x <= W; x += 20) g.lineTo(x, GY * y + Math.sin(x / 70 + el * 0.5 + k) * a); for (let x = W; x >= 0; x -= 20) g.lineTo(x, GY * y + 70 + Math.sin(x / 50 + el * 0.4 + k * 2) * a); g.fill(); }); }
+  else { const sx = sea === "host" ? W * 0.78 : W * 0.8, sy = sea === "host" ? GY * 0.78 : GY * 0.2, gl = g.createRadialGradient(sx, sy, 6, sx, sy, 130); gl.addColorStop(0, "rgba(255,246,190,.95)"); gl.addColorStop(1, "rgba(255,230,150,0)"); g.fillStyle = gl; g.fillRect(sx - 130, sy - 130, 260, 260); g.fillStyle = "#FFF3B0"; g.beginPath(); g.arc(sx, sy, 34, 0, 7); g.fill();
+    for (let i = 0; i < 3; i++) { const cx = ((R(i, 5) * W + el * (8 + i * 4)) % (W + 160)) - 80, cy = GY * (0.14 + i * 0.13); g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); [[0, 0, 22], [24, -8, 26], [50, 0, 20], [26, 8, 22]].forEach(([dx, dy, r]) => { g.moveTo(cx + dx + r, cy + dy); g.arc(cx + dx, cy + dy, r, 0, 7); }); g.fill(); } }
+  const hill = (y, a, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 12) g.lineTo(x, y - a * Math.sin(x / 120 + y) - a * 0.5 * Math.sin(x / 47)); g.lineTo(W, H); g.fill(); };
+  const gc = { vinter: ["#5C78B8", "#C9DBF5", "#F4F8FF"], var: ["#7DBB6A", "#8FD17A", "#A7E28A"], sommar: ["#3F9B57", "#5DBB5F", "#7BD36C"], host: ["#7A4B2A", "#B8742F", "#D99A3A"] }[sea];
+  hill(GY - 60, 26, gc[0]);
+  if (sea === "sommar") { g.fillStyle = "#3D8FD9"; g.fillRect(0, GY - 46, W, 34); g.fillStyle = "rgba(255,255,255,.4)"; for (let i = 0; i < 8; i++) g.fillRect((R(i, 6) * W + el * 10) % W, GY - 40 + (i % 4) * 7, 26, 2); }
+  hill(GY - 22, 14, gc[1]);
+  const tree = (x, y, hh, kind) => {
+    if (kind === "gran") { g.fillStyle = "#4A2F1B"; g.fillRect(x - 3, y - 8, 6, 10); for (let k = 0; k < 4; k++) { const w = hh * 0.36 * (1 - k * 0.2), yy = y - 6 - k * hh * 0.22; g.fillStyle = sea === "vinter" ? "#1F5A3A" : "#2A6B3F"; g.beginPath(); g.moveTo(x - w, yy); g.lineTo(x, yy - hh * 0.34); g.lineTo(x + w, yy); g.fill(); if (sea === "vinter") { g.fillStyle = "#F4F8FF"; g.beginPath(); g.moveTo(x - w * 0.6, yy - hh * 0.13); g.lineTo(x, yy - hh * 0.34); g.lineTo(x + w * 0.6, yy - hh * 0.13); g.lineTo(x + w * 0.2, yy - hh * 0.17); g.lineTo(x - w * 0.15, yy - hh * 0.12); g.fill(); } } }
+    else { g.fillStyle = kind === "bjork" ? "#F2F2EC" : "#5A3A20"; g.fillRect(x - 3.5, y - hh * 0.6, 7, hh * 0.6); if (kind === "bjork") { g.fillStyle = "#333"; for (let k = 0; k < 4; k++) g.fillRect(x - 3.5 + (k % 2) * 3, y - 10 - k * hh * 0.13, 4, 2); }
+      const cols = sea === "host" ? ["#E0531F", "#F2A21E", "#C93A1B"] : sea === "var" ? ["#B8E986", "#9BDB6B", "#CFF29A"] : ["#3F9B57", "#56B35F", "#2F8A4C"]; [[0, -hh * 0.78, hh * 0.3], [-hh * 0.2, -hh * 0.62, hh * 0.24], [hh * 0.2, -hh * 0.64, hh * 0.25]].forEach(([dx, dy, r], k) => { g.fillStyle = cols[(k + Math.round(x)) % 3]; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); }); } };
+  const tk = sea === "vinter" ? "gran" : sea === "var" ? "bjork" : sea === "host" ? "lov" : "bjork";
+  [[0.06, 96], [0.17, 70], [0.9, 104], [0.99, 76]].forEach(([fx, hh], i) => tree(W * fx, GY - 18 - (i % 2) * 6, hh, i % 2 && sea !== "vinter" ? "gran" : tk));
+  /* röd stuga med vita knutar */
+  const hx = W * 0.3, hy = GY - 14, lit = sea === "vinter" || sea === "host";
+  g.fillStyle = "#B3261E"; g.fillRect(hx - 52, hy - 46, 104, 46); g.fillStyle = sea === "vinter" ? "#F4F8FF" : "#2B2B33"; g.beginPath(); g.moveTo(hx - 62, hy - 44); g.lineTo(hx, hy - 84); g.lineTo(hx + 62, hy - 44); g.fill();
+  g.fillStyle = "#8A1A14"; g.fillRect(hx + 22, hy - 88, 12, 26); g.fillStyle = "#fff"; g.fillRect(hx - 52, hy - 46, 5, 46); g.fillRect(hx + 47, hy - 46, 5, 46); g.fillRect(hx - 9, hy - 30, 18, 30); g.fillStyle = "#3E5A8A"; g.fillRect(hx - 6, hy - 27, 12, 27);
+  [-34, 30].forEach(dx => { g.fillStyle = "#fff"; g.fillRect(hx + dx - 3, hy - 36, 20, 20); g.fillStyle = lit ? "#FFD86B" : "#9CCBEA"; g.fillRect(hx + dx, hy - 33, 14, 14); g.fillStyle = "#fff"; g.fillRect(hx + dx + 6, hy - 33, 2, 14); g.fillRect(hx + dx, hy - 27, 14, 2);
+    if (Z.dec) { g.fillStyle = "#FFF3B0"; g.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 2.2 : 5.5, a = k * Math.PI / 5 - Math.PI / 2; g.lineTo(hx + dx + 7 + Math.cos(a) * r, hy - 26 + Math.sin(a) * r); } g.fill(); } });
+  if (lit) for (let k = 0; k < 4; k++) { const p = ((el * 0.35 + k * 0.25) % 1); g.fillStyle = "rgba(235,235,245," + (0.5 * (1 - p)) + ")"; g.beginPath(); g.arc(hx + 28 + Math.sin(p * 5 + k) * 8, hy - 90 - p * 60, 6 + p * 10, 0, 7); g.fill(); }
+  if (sea === "sommar") { const mx = W * 0.72, my = GY - 12; g.fillStyle = "#3F7A3A"; g.fillRect(mx - 3, my - 150, 6, 150); g.fillRect(mx - 44, my - 118, 88, 6); g.strokeStyle = "#56B35F"; g.lineWidth = 6; [-36, 36].forEach(dx => { g.beginPath(); g.arc(mx + dx, my - 98, 14, 0, 7); g.stroke(); }); ["#FFD23F", "#FF6B8B", "#fff", "#7EC8FF"].forEach((c, k) => { g.fillStyle = c; for (let j = 0; j < 6; j++) { g.beginPath(); g.arc(mx - 44 + ((j * 4 + k) * 4.1) % 88, my - 115, 2.6, 0, 7); g.fill(); } });
+    g.fillStyle = "#005BA6"; g.fillRect(mx + 3, my - 150, 26, 16); g.fillStyle = "#FFCD00"; g.fillRect(mx + 10, my - 150, 4, 16); g.fillRect(mx + 3, my - 144, 26, 4); }
+  if (Z.dec) { const jx = W * 0.72, jy = GY - 12; tree(jx, jy, 120, "gran"); ["#FFD23F", "#FF4D6D", "#7EC8FF", "#fff", "#FFD23F", "#FF4D6D", "#7EC8FF"].forEach((c, k) => { g.fillStyle = (Math.floor(el * 3 + k) % 3) ? c : "#fff"; g.beginPath(); g.arc(jx + Math.sin(k * 2.1) * (10 + k * 4), jy - 104 + k * 13, 3, 0, 7); g.fill(); });
+    g.fillStyle = "#FFD23F"; g.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 4 : 10, a = k * Math.PI / 5 - Math.PI / 2; g.lineTo(jx + Math.cos(a) * r, jy - 118 + Math.sin(a) * r); } g.fill(); }
+  hill(GY + 14, 6, gc[2]); g.fillStyle = gc[2]; g.fillRect(0, GY + 20, W, H);
+  if (sea === "var" || sea === "sommar") for (let i = 0; i < 46; i++) { const x = R(i, 7) * W, y = GY + 24 + R(i, 8) * (H - GY - 30); g.fillStyle = ["#fff", "#FFD23F", "#8FA8FF", "#FF8FB1"][i % 4]; g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); g.fillStyle = "#FFE066"; g.beginPath(); g.arc(x, y, 1, 0, 7); g.fill(); }
+  if (sea === "host") for (let i = 0; i < 26; i++) { const p = (el * (0.08 + R(i, 9) * 0.1) + R(i, 10)) % 1; g.fillStyle = ["#E0531F", "#F2A21E", "#C93A1B"][i % 3]; g.beginPath(); g.ellipse(R(i, 11) * W + Math.sin(p * 9 + i) * 24, p * H, 5, 3, p * 9 + i, 0, 7); g.fill(); }
+  if (sea === "vinter") for (let i = 0; i < 70; i++) { const p = (el * (0.05 + R(i, 12) * 0.08) + R(i, 13)) % 1; g.fillStyle = "rgba(255,255,255," + (0.5 + R(i, 14) * 0.5) + ")"; g.beginPath(); g.arc(R(i, 15) * W + Math.sin(p * 7 + i) * 16, p * H, 1.4 + R(i, 16) * 2.2, 0, 7); g.fill(); }
+  return GY;
+}
+/* En spelman eller spelkvinna i folkdräkt: 0 fiol, 1 nyckelharpa, 2 dragspel, 3 kontrabas. */
+function zPlayer(g, x, y, kind, beat, walk){
+  const on = beat > 0, sw = on ? Math.sin(beat * Math.PI) : 0, bob = walk ? -Math.abs(Math.sin(walk * 14)) * 5 : -Math.abs(sw) * 4, bow = on ? Math.sin(beat * Math.PI * 2) : 0, woman = kind % 2 === 1;
+  const vest = ["#B3261E", "#2E6B3A", "#1F3A6B", "#7A2E6B"][kind], skin = "#F3C9A5";
+  g.save(); g.translate(x, y); g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(0, 3, 30, 7, 0, 0, 7); g.fill(); g.translate(0, bob); g.rotate(on ? sw * 0.03 : 0);
+  const lw = walk ? Math.sin(walk * 14) * 5 : 0;
+  if (woman) { g.fillStyle = "#1B1B1B"; g.fillRect(-12 + lw, -6, 10, 6); g.fillRect(2 - lw, -6, 10, 6); g.fillStyle = "#1F3A6B"; g.beginPath(); g.moveTo(-15, -50); g.lineTo(-23, -8); g.lineTo(23, -8); g.lineTo(15, -50); g.fill();
+    ["#fff", "#B3261E", "#FFCD00", "#B3261E", "#fff"].forEach((c, i) => { g.fillStyle = c; g.fillRect(-10 + i * 4, -48, 4, 38); }); }
+  else { g.fillStyle = "#1B1B1B"; g.fillRect(-14 + lw, -6, 12, 6); g.fillRect(2 - lw, -6, 12, 6); g.fillStyle = "#fff"; g.fillRect(-12 + lw, -26, 7, 20); g.fillRect(5 - lw, -26, 7, 20); g.fillStyle = "#E3B93C"; g.fillRect(-14, -50, 12, 26); g.fillRect(2, -50, 12, 26); }
+  g.fillStyle = "#fff"; spRR(g, -16, -88, 32, 42, 8); g.fill(); g.fillStyle = vest; spRR(g, -16, -88, 13, 40, 6); g.fill(); spRR(g, 3, -88, 13, 40, 6); g.fill(); g.fillStyle = "#FFCD00"; [-76, -66, -56].forEach(by => { g.beginPath(); g.arc(-5, by, 1.5, 0, 7); g.fill(); });
+  g.fillStyle = skin; g.beginPath(); g.arc(0, -101, 13, 0, 7); g.fill(); g.fillStyle = "rgba(255,120,120,.5)"; g.beginPath(); g.arc(-8, -97, 3, 0, 7); g.arc(8, -97, 3, 0, 7); g.fill();
+  g.strokeStyle = "#2A1A10"; g.lineWidth = 1.8; g.lineCap = "round"; g.beginPath(); g.arc(-5, -103, 2.4, Math.PI, 0); g.stroke(); g.beginPath(); g.arc(5, -103, 2.4, Math.PI, 0); g.stroke(); g.beginPath(); g.arc(0, -98, 5, 0.2, Math.PI - 0.2); g.stroke();
+  if (woman) { g.fillStyle = "#fff"; g.beginPath(); g.arc(0, -104, 14, Math.PI * 1.05, Math.PI * 1.95); g.lineTo(13, -104); g.lineTo(-13, -104); g.fill(); g.fillStyle = "#B3261E"; g.fillRect(-13, -108, 26, 3); g.fillStyle = "#C98A3D"; g.beginPath(); g.arc(-12, -92, 4, 0, 7); g.arc(12, -92, 4, 0, 7); g.fill(); }
+  else { g.fillStyle = "#1B1B1B"; g.beginPath(); g.ellipse(0, -111, 18, 4, 0, 0, 7); g.fill(); spRR(g, -10, -126, 20, 15, 3); g.fill(); g.fillStyle = "#B3261E"; g.fillRect(-10, -116, 20, 3); }
+  const arm = (x1, y1, x2, y2) => { g.strokeStyle = "#fff"; g.lineWidth = 7; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.fillStyle = skin; g.beginPath(); g.arc(x2, y2, 4, 0, 7); g.fill(); };
+  if (kind === 0) { g.save(); g.translate(-12, -84); g.rotate(-0.45); g.fillStyle = "#8A4B1F"; g.beginPath(); g.ellipse(0, 0, 13, 8, 0, 0, 7); g.fill(); g.fillStyle = "#3A2412"; g.fillRect(-30, -2, 20, 4); g.fillStyle = "#C98A3D"; g.beginPath(); g.ellipse(2, 0, 6, 3.5, 0, 0, 7); g.fill(); g.restore();
+    arm(-14, -80, -34, -74); const hx2 = 10 + bow * 9, hy2 = -76 - bow * 5; arm(14, -80, hx2, hy2); g.strokeStyle = "#EDE6C8"; g.lineWidth = 2; g.beginPath(); g.moveTo(hx2 + 6, hy2 + 4); g.lineTo(hx2 - 36, hy2 - 16); g.stroke(); }
+  else if (kind === 1) { g.save(); g.translate(0, -62); g.rotate(-0.18); g.fillStyle = "#9A5A26"; spRR(g, -30, -8, 46, 16, 6); g.fill(); g.fillStyle = "#3A2412"; g.fillRect(-46, -4, 18, 8); g.fillStyle = "#EDE6C8"; for (let k = 0; k < 6; k++) g.fillRect(-44 + k * 3, 4, 2, 5); g.fillStyle = "#3A2412"; g.beginPath(); g.arc(4, 0, 3, 0, 7); g.fill(); g.restore();
+    arm(-14, -78, -34, -58); const hx2 = 16 + bow * 8; arm(14, -78, hx2, -54); g.strokeStyle = "#EDE6C8"; g.lineWidth = 2; g.beginPath(); g.moveTo(hx2 + 4, -48); g.lineTo(hx2 - 8, -76); g.stroke(); }
+  else if (kind === 2) { const w = 20 + (on ? Math.sin(beat * Math.PI) * 9 : 0); g.fillStyle = "#22252E"; g.fillRect(-w / 2, -76, w, 28); g.strokeStyle = "#555C6B"; g.lineWidth = 1.5; for (let k = 1; k < 5; k++) { g.beginPath(); g.moveTo(-w / 2 + k * w / 5, -76); g.lineTo(-w / 2 + k * w / 5, -48); g.stroke(); }
+    g.fillStyle = "#B3261E"; spRR(g, -w / 2 - 12, -80, 12, 36, 3); g.fill(); spRR(g, w / 2, -80, 12, 36, 3); g.fill(); g.fillStyle = "#fff"; for (let k = 0; k < 6; k++) g.fillRect(w / 2 + 7, -77 + k * 5.4, 4, 3.6); g.fillStyle = "#FFCD00"; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(-w / 2 - 6, -72 + k * 7, 1.6, 0, 7); g.fill(); }
+    arm(-14, -80, -w / 2 - 8, -62); arm(14, -80, w / 2 + 8, -62); }
+  else { g.fillStyle = "#3A2412"; g.fillRect(30, -150, 5, 70); g.beginPath(); g.arc(32.5, -152, 5, 0, 7); g.fill(); g.fillStyle = "#8A4B1F"; g.beginPath(); g.ellipse(32, -74, 15, 17, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(32, -36, 21, 28, 0, 0, 7); g.fill(); g.fillStyle = "#C98A3D"; g.beginPath(); g.ellipse(32, -40, 12, 17, 0, 0, 7); g.fill();
+    g.strokeStyle = "#EDE6C8"; g.lineWidth = 1; [-3, 0, 3].forEach(o => { g.beginPath(); g.moveTo(32.5 + o * 0.4, -146); g.lineTo(32 + o, -22); g.stroke(); }); g.fillStyle = "#3A2412"; g.fillRect(30, -10, 4, 12);
+    arm(14, -80, 30, -112); arm(-14, -78, 24 + (on ? Math.abs(Math.sin(beat * Math.PI)) * 6 : 0), -50); }
+  g.restore();
+}
+function zWord(g, txt, x, y, px, sc, skew){
+  g.save(); g.translate(x, y); g.scale(sc, sc); g.transform(1, 0, -0.18 * (skew == null ? 1 : skew), 1, 0, 0); g.font = "900 italic " + px + "px Impact, 'Arial Black', system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  g.lineWidth = px * 0.22; g.strokeStyle = "#1A0633"; g.strokeText(txt, 0, 0); g.lineWidth = px * 0.1; g.strokeStyle = "#fff"; g.strokeText(txt, 0, 0);
+  const gr = g.createLinearGradient(0, -px / 2, 0, px / 2); gr.addColorStop(0, "#FFF27A"); gr.addColorStop(0.5, "#FFB020"); gr.addColorStop(1, "#E8321E"); g.fillStyle = gr; g.fillText(txt, 0, 0); g.restore();
+}
+function zeroLoop(now){
+  if (!Z) return;
+  const el = Z.el = (now - Z.t0) / 1000 + (Z.calm ? 2.2 : 0), g = Z.g, W = Z.W, H = Z.H, k = Z.s * Z.dpr, dt = 1 / 60;
+  if (el > 60) { zeroClose(); return; }
+  const hit = t => el >= t && el < t + 0.16, shake = !Z.calm && (hit(0.15) || hit(0.6) || hit(1.35)) ? 10 : 0;
+  g.setTransform(k, 0, 0, k, (Math.random() - 0.5) * shake * k, (Math.random() - 0.5) * shake * k);
+  const GY = zScene(g, W, H, el), beat = (el - Z_START) / Z_BEAT, sp = Math.min(124, (W - 130) / 3.2), by = Math.min(H - 92, GY + 150);
+  for (let i = 0; i < 4; i++) { const p = zEase((el - 2.2 - i * 0.12) / 1.0), tx = W / 2 + (i - 1.5) * sp, sx = i < 2 ? -90 : W + 90, x = sx + (tx - sx) * p;
+    if (el > 2.1) { g.save(); g.translate(x, by + (i % 2) * 12); g.scale(1.45, 1.45); zPlayer(g, 0, 0, i, p >= 1 ? Math.max(0.001, beat) : 0, p < 1 ? el : 0); g.restore(); } }
+  if (beat > 0) { Z.nt -= dt; if (Z.nt <= 0) { Z.nt = 0.3; const i = Math.floor(Math.random() * 4); Z.notes.push({ x: W / 2 + (i - 1.5) * sp + (Math.random() - 0.5) * 20, y: by - 190, t: 0, c: ["♪", "♫", "♩"][i % 3], col: ["#fff", "#FFE066", "#7CFFB2", "#FF8FB1"][Math.floor(Math.random() * 4)] }); }
+    Z.pt -= dt; if (Z.pt <= 0 && !Z.calm) { Z.pt = 0.7; const cx = W * (0.15 + Math.random() * 0.7), cy = H * (0.1 + Math.random() * 0.3), col = ["#FFD23F", "#FF4D6D", "#4ADE80", "#38BDF8", "#fff"][Math.floor(Math.random() * 5)]; for (let j = 0; j < 26; j++) { const a = Math.random() * 6.283, v = 40 + Math.random() * 150; Z.parts.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, col }); } } }
+  Z.notes.forEach(n => { n.t += dt; g.globalAlpha = Math.max(0, 1 - n.t / 2.2); g.fillStyle = n.col; g.font = "700 26px system-ui, sans-serif"; g.textAlign = "center"; g.fillText(n.c, n.x + Math.sin(n.t * 4) * 10, n.y - n.t * 46); }); g.globalAlpha = 1; Z.notes = Z.notes.filter(n => n.t < 2.2);
+  Z.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 90 * dt; p.l -= dt * 0.8; g.globalAlpha = Math.max(0, p.l); g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, 3, 0, 7); g.fill(); }); g.globalAlpha = 1; Z.parts = Z.parts.filter(p => p.l > 0);
+  const dark = el < 2 ? 0.86 : Math.max(0, 0.86 * (1 - (el - 2) / 0.7));
+  if (dark > 0) { g.fillStyle = "rgba(8,6,24," + dark + ")"; g.fillRect(-20, -20, W + 40, H + 40);
+    g.save(); g.translate(W / 2, H * 0.3); g.globalAlpha = dark * 0.5; for (let i = 0; i < 36; i++) { const a = i * Math.PI / 18 + el * 0.6; g.fillStyle = i % 2 ? "#FFD23F" : "#FF4D6D"; g.beginPath(); g.moveTo(Math.cos(a) * 90, Math.sin(a) * 90); g.lineTo(Math.cos(a - 0.03) * 1200, Math.sin(a - 0.03) * 1200); g.lineTo(Math.cos(a + 0.03) * 1200, Math.sin(a + 0.03) * 1200); g.fill(); } g.restore(); g.globalAlpha = 1; }
+  const slam = t => 1 + 3.2 * Math.pow(Math.max(0, 1 - (el - t) / 0.2), 2), big = Math.min(128, W * 0.25), pulse = el > 2.7 ? 1 + Math.sin(beat * Math.PI * 2) * 0.012 : 1, ty = H * 0.15;
+  if (el >= 0.15) zWord(g, "ZERO", W / 2, ty, big, slam(0.15) * pulse); if (el >= 0.6) zWord(g, "LEFT", W / 2, ty + big * 0.95, big, slam(0.6) * pulse);
+  if (el >= 1.35) { const p = zEase((el - 1.35) / 0.28), px = Math.min(50, W * 0.094); zWord(g, "YOU ARE AMAZING!", W / 2 + (1 - p) * W, ty + big * 1.9, px, 1 + (1 - p) * 0.4, 0.8); }
+  if (!Z.calm) [0.15, 0.6, 1.35].forEach(t => { if (el >= t && el < t + 0.12) { g.fillStyle = "rgba(255,255,255," + (0.8 * (1 - (el - t) / 0.12)) + ")"; g.fillRect(-20, -20, W + 40, H + 40); } });
+  requestAnimationFrame(zeroLoop);
+}
+
 function render(){
   const nav = tabsEl.parentNode;
   if (!(S && S.study && !S.study.done)) stopTick();
@@ -2885,6 +3070,10 @@ document.addEventListener("click", e => {
     const ds = meDayStat(today()); S.days[iso(today())] = [ds.n, ds.total]; save();
   }
   else if (act === "vseen") { try { localStorage.setItem(VSEEN, RELEASES[0].v); } catch (x) {} }
+  else if (act === "fold") { IDG.open[b.dataset.id] = !(IDG.open[b.dataset.id] || IDG.all); if (IDG.all) { IDG.all = false; } }
+  else if (act === "idgall") { IDG.all = !IDG.all; IDG.open = {}; }
+  else if (act === "steps") { IDG.steps[b.dataset.key] = !IDG.steps[b.dataset.key]; }
+  else if (act === "zero") { zeroShow(); return; }
   else if (act === "kudos") { st.kudos = st.kudos || {}; st.kudos[b.dataset.id] = 1; save(); }
   else if (act === "again") { S.fb = null; S.again = true; }
   else if (act === "hint") S.hint = S.i;
