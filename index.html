@@ -185,6 +185,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--kid);outline-of
 .kudos h2{margin:0 0 4px}
 .kudos p{margin:0 0 8px}
 .kudos .kby{color:var(--muted);font-style:italic}
+.kudos.info{border-color:var(--info);box-shadow:0 0 0 5px color-mix(in srgb,var(--info) 22%,transparent)}
 .kmedal{font-size:44px;line-height:1;animation:kpop .8s ease-out}
 @keyframes kpop{0%{transform:scale(.3) rotate(-20deg)}70%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.kmedal{animation:none}}
@@ -1244,8 +1245,8 @@ function viewIdag(){
   h += readTimerHtml();
   if (!canStore) h += '<div class="gate"><h2>Det här sparas inte</h2><p>Webbläsaren på den här enheten sparar inte det du bockar av. Visa pappa eller mamma.</p></div>';
   (DATA.kudos || []).filter(k => k.who === st.kid && d >= k.from && d <= k.to && !((st.kudos || {})[k.id])).forEach(k => {
-    h += '<div class="kudos"><div class="kmedal" aria-hidden="true">🏆</div><div><h2>' + esc(k.title) + "</h2><p>" + esc(k.text) + "</p>" + (k.by ? '<p class="kby">' + esc(k.by) + "</p>" : "") +
-      '<button class="btn" data-act="kudos" data-id="' + esc(k.id) + '">Tack!</button></div></div>';
+    h += '<div class="kudos' + (k.kind === "info" ? " info" : "") + '"><div class="kmedal" aria-hidden="true">' + esc(k.icon || "🏆") + '</div><div><h2>' + esc(k.title) + "</h2><p>" + esc(k.text) + "</p>" + (k.by ? '<p class="kby">' + esc(k.by) + "</p>" : "") +
+      '<button class="btn" data-act="kudos" data-id="' + esc(k.id) + '">' + esc(k.btn || "Tack!") + '</button></div></div>';
   });
   h += '<div class="stat"><div class="stat-top"><b>' + (n && !left ? "0 kvar. Allt klart!" : left + " kvar i dag") + "</b><span>" + dn + " av " + n + " klart · ★ " + (st.points[st.kid] || 0) + " · " + streak() + ' dagar i rad</span></div><div class="bar"><i style="width:' + (n ? Math.round(dn / n * 100) : 0) + '%"></i></div></div>';
   const gate = it.hw.concat(it.ch), gleft = gate.filter(x => !m[x.key]);
